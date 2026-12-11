@@ -1,0 +1,16 @@
+{
+  "name": "Coup d'envoi",
+  "short_name": "Coup d'envoi",
+  "description": "Le calendrier de tous les sports à regarder",
+  "lang": "fr",
+  "start_url": "./#maintenant",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#14181c",
+  "theme_color": "#14181c",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

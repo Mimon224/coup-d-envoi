@@ -1,0 +1,185 @@
+// Récupère calendriers, scores, logos et classements, puis écrit site/data/data.json.
+// Sources publiques sans clé : ESPN (foot, NBA, NFL, NHL) et Jolpica (F1).
+// Usage : node scripts/fetch.mjs [dossier_sortie]   (Node 20+)
+import { mkdir, writeFile, readFile } from 'node:fs/promises';
+
+const OUT = process.argv[2] || 'site/data';
+const ESPN = 'https://site.api.espn.com/apis/site/v2/sports/';
+const ESPN_ST = 'https://site.api.espn.com/apis/v2/sports/';
+const JOLPICA = 'https://api.jolpi.ca/ergast/f1/';
+
+// c = clé de compétition côté appli. dur = durée estimée en minutes.
+export const SOURCES = [
+  { c: 'l1', path: 'soccer/fra.1', dur: 115, kind: 'foot' },
+  { c: 'pl', path: 'soccer/eng.1', dur: 115, kind: 'foot' },
+  { c: 'liga', path: 'soccer/esp.1', dur: 115, kind: 'foot' },
+  { c: 'sa', path: 'soccer/ita.1', dur: 115, kind: 'foot' },
+  { c: 'bl', path: 'soccer/ger.1', dur: 115, kind: 'foot' },
+  { c: 'ldc', path: 'soccer/uefa.champions', dur: 115, kind: 'foot' },
+  { c: 'uel', path: 'soccer/uefa.europa', dur: 115, kind: 'foot' },
+  { c: 'uecl', path: 'soccer/uefa.europa.conf', dur: 115, kind: 'foot' },
+  { c: 'nba', path: 'basketball/nba', dur: 150, kind: 'wl' },
+  { c: 'nfl', path: 'football/nfl', dur: 200, kind: 'nfl' },
+  { c: 'nhl', path: 'hockey/nhl', dur: 150, kind: 'nhl' },
+];
+
+const PAST_DAYS = 3, NEXT_DAYS = 28;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+async function getJSON(url, tries = 3) {
+  for (let i = 0; i < tries; i++) {
+    try {
+      const r = await fetch(url, { headers: { 'user-agent': 'coup-d-envoi (usage perso)' } });
+      if (r.ok) return await r.json();
+      if (r.status === 404) return null;
+      console.warn(`  ${r.status} sur ${url}`);
+    } catch (e) { console.warn(`  erreur réseau sur ${url} : ${e.message}`); }
+    await sleep(1500 * (i + 1));
+  }
+  return null;
+}
+
+const ymd = d => d.toISOString().slice(0, 10).replace(/-/g, '');
+const stat = (stats, ...names) => {
+  for (const n of names) { const s = stats.find(x => x.name === n || x.type === n); if (s) return s.value ?? Number(s.displayValue); }
+  return null;
+};
+const logoOf = t => t?.logo || t?.logos?.[0]?.href || '';
+
+// ---------- ESPN : matchs ----------
+export function mapEspnEvent(ev, src) {
+  const comp = ev.competitions?.[0];
+  if (!comp) return null;
+  const cs = comp.competitors || [];
+  const home = cs.find(x => x.homeAway === 'home') || cs[0];
+  const away = cs.find(x => x.homeAway === 'away') || cs[1];
+  if (!home || !away) return null;
+  const st = comp.status?.type || ev.status?.type || {};
+  // En foot européen, on affiche « domicile – extérieur » ; en sports US, ESPN met l'extérieur en premier.
+  const us = ['nba', 'nfl', 'nhl'].includes(src.c);
+  const [A, B] = us ? [away, home] : [home, away];
+  const note = comp.notes?.[0]?.headline || '';
+  const tag = src.c === 'nfl' && ev.week?.number ? `Semaine ${ev.week.number}` : note;
+  return {
+    id: `${src.c}-${ev.id}`,
+    c: src.c,
+    s: comp.date || ev.date,
+    dur: src.dur,
+    a: A.team?.shortDisplayName || A.team?.displayName,
+    b: B.team?.shortDisplayName || B.team?.displayName,
+    la: logoOf(A.team), lb: logoOf(B.team),
+    sa: A.score ?? null, sb: B.score ?? null,
+    st: st.state || 'pre',            // pre | in | post
+    det: st.shortDetail || st.detail || '',
+    tag,
+    tv: (comp.broadcasts || []).flatMap(b => b.names || []).slice(0, 2).join(' / '),
+  };
+}
+
+async function espnEvents(src) {
+  const out = [];
+  const start = new Date(Date.now() - PAST_DAYS * 864e5);
+  for (let k = 0; k < Math.ceil((PAST_DAYS + NEXT_DAYS) / 7); k++) {
+    const a = new Date(start.getTime() + k * 7 * 864e5), b = new Date(a.getTime() + 6 * 864e5);
+    const j = await getJSON(`${ESPN}${src.path}/scoreboard?dates=${ymd(a)}-${ymd(b)}&limit=1000`);
+    for (const ev of j?.events || []) { const m = mapEspnEvent(ev, src); if (m) out.push(m); }
+    await sleep(250);
+  }
+  return out;
+}
+
+// ---------- ESPN : classements ----------
+export function mapEspnStandings(j, src) {
+  if (!j) return null;
+  const groups = [];
+  const walk = (node, name) => {
+    if (node.standings?.entries?.length) groups.push({ name: node.name || name || '', entries: node.standings.entries });
+    for (const ch of node.children || []) walk(ch, ch.name);
+  };
+  walk(j, j.name);
+  if (!groups.length) return null;
+  return {
+    groups: groups.map(g => {
+      const rows = g.entries.map(e => {
+        const s = e.stats || [];
+        return {
+          n: e.team?.shortDisplayName || e.team?.displayName,
+          logo: logoOf(e.team),
+          rank: stat(s, 'rank'),
+          seed: stat(s, 'playoffSeed'),
+          P: stat(s, 'gamesPlayed'),
+          w: stat(s, 'wins'), d: stat(s, 'ties'), l: stat(s, 'losses'),
+          otl: stat(s, 'otLosses', 'overtimeLosses'),
+          gf: stat(s, 'pointsFor'), ga: stat(s, 'pointsAgainst'),
+          pts: stat(s, 'points'),
+          pct: stat(s, 'winPercent'),
+        };
+      });
+      const key = src.kind === 'foot' ? r => (r.rank ?? 99) * 1e6 - (r.pts ?? 0) * 1e3 - ((r.gf ?? 0) - (r.ga ?? 0))
+        : src.kind === 'nfl' ? r => (r.seed ?? 99) * 10 - (r.pct ?? 0)
+        : src.kind === 'nhl' ? r => -(r.pts ?? 0) * 10 - (r.w ?? 0) / 100
+        : r => -(r.pct ?? 0) * 1000 - (r.w ?? 0);
+      rows.sort((x, y) => key(x) - key(y));
+      return { name: g.name, rows };
+    }),
+  };
+}
+
+// ---------- F1 (Jolpica) ----------
+const GP_FR = { Australian: "d'Australie", Chinese: 'de Chine', Japanese: 'du Japon', Bahrain: 'de Bahreïn', 'Saudi Arabian': "d'Arabie saoudite", Miami: 'de Miami', 'Emilia Romagna': "d'Émilie-Romagne", Monaco: 'de Monaco', Spanish: "d'Espagne", 'Barcelona-Catalunya': 'de Barcelone', Barcelona: 'de Barcelone', Madrid: 'de Madrid', Canadian: 'du Canada', Austrian: "d'Autriche", British: 'de Grande-Bretagne', Belgian: 'de Belgique', Hungarian: 'de Hongrie', Dutch: 'des Pays-Bas', Italian: "d'Italie", Azerbaijan: "d'Azerbaïdjan", Singapore: 'de Singapour', 'United States': 'des États-Unis', 'Mexico City': 'de Mexico', 'São Paulo': 'de São Paulo', 'Las Vegas': 'de Las Vegas', Qatar: 'du Qatar', 'Abu Dhabi': "d'Abu Dhabi" };
+export function mapF1(races) {
+  const out = [];
+  const S = [['FirstPractice', 'Essais libres 1', 60, 1], ['SecondPractice', 'Essais libres 2', 60, 1], ['ThirdPractice', 'Essais libres 3', 60, 1],
+    ['SprintQualifying', 'Qualifs sprint', 45, 1], ['Sprint', 'Sprint', 35, 2], ['Qualifying', 'Qualifications', 60, 2]];
+  for (const r of races || []) {
+    const gp = r.raceName.replace(/ Grand Prix$/, '').trim();
+    const tn = 'GP ' + (GP_FR[gp] || gp);
+    const tag = `Manche ${r.round}/${races.length}`;
+    for (const [k, lab, dur, imp] of S) if (r[k]?.date) out.push({ id: `f1-${r.season}-${r.round}-${k}`, c: 'f1', s: `${r[k].date}T${r[k].time || '12:00:00Z'}`, dur, title: lab, imp, tag, tn, st: 'pre' });
+    out.push({ id: `f1-${r.season}-${r.round}-race`, c: 'f1', s: `${r.date}T${r.time || '13:00:00Z'}`, dur: 120, title: 'Course', imp: 3, tag, tn, st: 'pre' });
+  }
+  return out;
+}
+
+async function f1() {
+  const cal = await getJSON(`${JOLPICA}current.json`);
+  const ds = await getJSON(`${JOLPICA}current/driverStandings.json`);
+  const cs = await getJSON(`${JOLPICA}current/constructorStandings.json`);
+  const season = cal?.MRData?.RaceTable?.season;
+  const drivers = ds?.MRData?.StandingsTable?.StandingsLists?.[0]?.DriverStandings?.map(d => ({
+    n: `${d.Driver.givenName[0]}. ${d.Driver.familyName}`, x: d.Constructors?.[0]?.name || '', nat: d.Driver.nationality, pts: +d.points, wins: +d.wins,
+  })) || [];
+  const teams = cs?.MRData?.StandingsTable?.StandingsLists?.[0]?.ConstructorStandings?.map(t => ({ n: t.Constructor.name, pts: +t.points, wins: +t.wins })) || [];
+  return { season, events: mapF1(cal?.MRData?.RaceTable?.Races), drivers, teams };
+}
+
+// ---------- principal ----------
+async function main() {
+  const data = { updated: new Date().toISOString(), events: [], standings: {}, f1: null, errors: [] };
+  for (const src of SOURCES) {
+    process.stdout.write(`${src.c}… `);
+    const evs = await espnEvents(src);
+    data.events.push(...evs);
+    const st = mapEspnStandings(await getJSON(`${ESPN_ST}${src.path}/standings`), src);
+    if (st) data.standings[src.c] = { kind: src.kind, ...st };
+    if (!evs.length && !st) data.errors.push(src.c);
+    console.log(`${evs.length} matchs${st ? ', classement ok' : ''}`);
+  }
+  try {
+    const f = await f1();
+    data.f1 = { season: f.season, drivers: f.drivers, teams: f.teams };
+    const now = Date.now();
+    data.events.push(...f.events.filter(e => { const t = Date.parse(e.s); return t > now - PAST_DAYS * 864e5 && t < now + 120 * 864e5; }));
+    console.log(`f1… ${f.events.length} séances, ${f.drivers.length} pilotes`);
+  } catch (e) { data.errors.push('f1'); console.warn('f1 :', e.message); }
+
+  // Si tout a échoué (source en panne), on garde le fichier précédent plutôt que d'afficher du vide.
+  if (!data.events.length) {
+    try { const old = JSON.parse(await readFile(`${OUT}/data.json`, 'utf8')); if (old.events?.length) { console.warn('Aucune donnée reçue : on garde le fichier précédent.'); return; } } catch {}
+  }
+  await mkdir(OUT, { recursive: true });
+  await writeFile(`${OUT}/data.json`, JSON.stringify(data));
+  console.log(`OK : ${data.events.length} événements écrits dans ${OUT}/data.json${data.errors.length ? ' (sans : ' + data.errors.join(', ') + ')' : ''}`);
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) main();

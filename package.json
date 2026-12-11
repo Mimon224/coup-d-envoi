@@ -1,0 +1,9 @@
+{
+  "name": "coup-d-envoi",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "data": "node scripts/fetch.mjs site/data",
+    "test": "node test/map.test.mjs"
+  }
+}
