@@ -661,7 +661,7 @@ addEventListener('hashchange',render);
 const tick=setInterval(()=>{if(!$('ov').classList.contains('open')&&view()==='maintenant')render()},60000);
 renderFilters();render();
 });
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(typeof navigator!=='undefined'&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
 </html>
