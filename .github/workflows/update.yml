@@ -31,6 +31,9 @@ jobs:
           curl -sfL "https://${OWNER}.github.io/${NAME}/data/data.json" -o site/data/data.json || true
       - name: Récupérer calendriers, scores et classements
         run: node scripts/fetch.mjs site/data
+      - name: Contrôle de l'appli sur les vraies données
+        run: node test/smoke.mjs site/data/data.json
+        continue-on-error: true
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
