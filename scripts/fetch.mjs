@@ -31,7 +31,7 @@ async function getJSON(url, tries = 3) {
     try {
       const r = await fetch(url, { headers: { 'user-agent': 'coup-d-envoi (usage perso)' } });
       if (r.ok) return await r.json();
-      if (r.status === 404) return null;
+      if (r.status >= 400 && r.status < 500 && r.status !== 429) return null; // inutile de réessayer
       console.warn(`  ${r.status} sur ${url}`);
     } catch (e) { console.warn(`  erreur réseau sur ${url} : ${e.message}`); }
     await sleep(1500 * (i + 1));
@@ -79,11 +79,15 @@ export function mapEspnEvent(ev, src) {
 async function espnEvents(src) {
   const out = [];
   const start = new Date(Date.now() - PAST_DAYS * 864e5);
+  const seen = new Set();
+  const keep = j => { for (const ev of j?.events || []) { const m = mapEspnEvent(ev, src); if (m && !seen.has(m.id)) { seen.add(m.id); out.push(m); } } };
   for (let k = 0; k < Math.ceil((PAST_DAYS + NEXT_DAYS) / 7); k++) {
     const a = new Date(start.getTime() + k * 7 * 864e5), b = new Date(a.getTime() + 6 * 864e5);
-    const j = await getJSON(`${ESPN}${src.path}/scoreboard?dates=${ymd(a)}-${ymd(b)}&limit=1000`);
-    for (const ev of j?.events || []) { const m = mapEspnEvent(ev, src); if (m) out.push(m); }
-    await sleep(250);
+    // D'abord la semaine en une requête ; si ESPN la refuse, jour par jour.
+    const j = await getJSON(`${ESPN}${src.path}/scoreboard?dates=${ymd(a)}-${ymd(b)}`, 1);
+    if (j && Array.isArray(j.events)) keep(j);
+    else for (let d = 0; d < 7; d++) { keep(await getJSON(`${ESPN}${src.path}/scoreboard?dates=${ymd(new Date(a.getTime() + d * 864e5))}`)); await sleep(120); }
+    await sleep(200);
   }
   return out;
 }
@@ -142,7 +146,10 @@ export function mapF1(races) {
 }
 
 async function f1() {
+  // Saison en cours + saison suivante (en hiver, la prochaine saison est déjà publiée)
   const cal = await getJSON(`${JOLPICA}current.json`);
+  const y = +(cal?.MRData?.RaceTable?.season || new Date().getUTCFullYear());
+  const nxt = await getJSON(`${JOLPICA}${y + 1}.json`);
   const ds = await getJSON(`${JOLPICA}current/driverStandings.json`);
   const cs = await getJSON(`${JOLPICA}current/constructorStandings.json`);
   const season = cal?.MRData?.RaceTable?.season;
@@ -150,7 +157,7 @@ async function f1() {
     n: `${d.Driver.givenName[0]}. ${d.Driver.familyName}`, x: d.Constructors?.[0]?.name || '', nat: d.Driver.nationality, pts: +d.points, wins: +d.wins,
   })) || [];
   const teams = cs?.MRData?.StandingsTable?.StandingsLists?.[0]?.ConstructorStandings?.map(t => ({ n: t.Constructor.name, pts: +t.points, wins: +t.wins })) || [];
-  return { season, events: mapF1(cal?.MRData?.RaceTable?.Races), drivers, teams };
+  return { season, events: [...mapF1(cal?.MRData?.RaceTable?.Races), ...mapF1(nxt?.MRData?.RaceTable?.Races)], drivers, teams };
 }
 
 // ---------- principal ----------
