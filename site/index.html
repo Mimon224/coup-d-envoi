@@ -73,6 +73,7 @@ header{background:var(--band);color:#eef1f5;padding-top:18px}
     <button class="ghost" id="all">Tout</button>
     <button class="ghost" id="none">Rien</button>
     <button class="ghost" id="fr" aria-pressed="false">🇫🇷 Avec un Français</button>
+    <button class="ghost" id="ns" aria-pressed="false">🙈 No spoil</button>
     <span class="note" id="src">Données fictives pour tester l'interface</span>
   </div>
   <div class="comps" id="comps"></div>
@@ -291,6 +292,7 @@ body{padding-bottom:env(safe-area-inset-bottom)}.wrap{padding-left:max(4vw,14px,
 .og{border:1px dashed color-mix(in srgb,var(--c) 60%,#2c3440);border-radius:4px;padding:8px 12px;display:grid;gap:2px;background:color-mix(in srgb,var(--c) 8%,#14181c)}
 .og b{color:#fff;font-weight:600}.og span{font-size:13px;color:#8899aa}
 .pod{font-weight:500;color:#e6c76a;white-space:nowrap}
+.rH{background:#2c3440;color:#9ab0c2}
 .dg{font:600 12px Inter;text-transform:uppercase;letter-spacing:.1em;color:#8899aa;margin:14px 0 6px}
 .tm{all:unset;cursor:pointer;color:#fff;font-weight:500}.tm:hover{color:var(--gr);text-decoration:underline}.tm:focus-visible{outline:2px solid var(--gr)}
 .team{display:flex;gap:16px;align-items:center;margin:6px 0 16px}.team h2{font-size:clamp(28px,4vw,40px);color:#fff}
@@ -575,8 +577,8 @@ const store={get(k,d){try{const v=localStorage.getItem('cde:'+k);return v?JSON.p
 const offS=new Set(store.get('offS',[])),offC=new Set(store.get('offC',[]));
 let onlyImp=store.get('imp',false),onlyFR=store.get('fr',false),weekOff=0,monthOff=0,selDay=null,yOff=0,selSeg=null,rkId=store.get('rkId','l1');
 if(!TB.find(t=>t.id===rkId))rkId='l1';
-const OVR=store.get('ovr',{});EV.forEach(e=>{if(OVR[e.key])e.imp=OVR[e.key]});let curEv=null;
-const save=()=>{store.set('offS',[...offS]);store.set('offC',[...offC]);store.set('imp',onlyImp);store.set('fr',onlyFR);store.set('rkId',rkId);store.set('ovr',OVR)};
+const OVR=store.get('ovr',{});let noSpoil=store.get('ns',false);const REV=new Set(store.get('rev',[]));const hide=e=>noSpoil&&!REV.has(e.key);EV.forEach(e=>{if(OVR[e.key])e.imp=OVR[e.key]});let curEv=null;
+const save=()=>{store.set('offS',[...offS]);store.set('offC',[...offC]);store.set('imp',onlyImp);store.set('fr',onlyFR);store.set('rkId',rkId);store.set('ovr',OVR);store.set('ns',noSpoil);store.set('rev',[...REV].slice(-300))};
 const ok=e=>!offS.has(e.sp)&&!offC.has(e.c)&&(!onlyImp||e.imp>=2)&&(!onlyFR||e.fr);
 const hm=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
 const same=(a,b)=>a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();
@@ -589,14 +591,14 @@ const rel=e=>{const n=new Date();if(isLive(e,n))return 'En direct · '+(e.st==='
 const star=e=>e.imp===3?' <span class="st">★</span>':'';
 const where=e=>`<b>${esc(e.tn||C[e.c].n)}</b>${e.tag?' · '+esc(e.tag):''}`;
 const nm=(e,n)=>{const t=e.rk?rkTxt(e.rk,n):'',lg=n===e.a?e.la:n===e.b?e.lb:'';return (lg?`<img class="lg" src="${esc(lg)}" alt="" loading="lazy">`:'')+esc(n)+flag(n,e.c)+(t?` <small class="rk">${t}</small>`:'')};
-const POD=e=>e.podium&&e.podium.length?` <span class="pod">🥇 ${esc(e.podium[0].n)}${flag(e.podium[0].n,'')}</span>`:'';
-const TT=e=>(e.a?esc(e.pre||'')+nm(e,e.a)+(e.sa!=null&&e.st&&e.st!=='pre'?` <b class="scr">${esc(e.sa)}–${esc(e.sb)}</b> `:' – ')+nm(e,e.b)+esc(e.post||''):esc(e.title)+POD(e))+star(e);
+const POD=e=>e.podium&&e.podium.length&&!hide(e)?` <span class="pod">🥇 ${esc(e.podium[0].n)}${flag(e.podium[0].n,'')}</span>`:'';
+const TT=e=>(e.a?esc(e.pre||'')+nm(e,e.a)+(e.sa!=null&&e.st&&e.st!=='pre'&&!hide(e)?` <b class="scr">${esc(e.sa)}–${esc(e.sb)}</b> `:' – ')+nm(e,e.b)+esc(e.post||''):esc(e.title)+POD(e))+star(e);
 
 const $=id=>document.getElementById(id);
 const renderFilters=()=>{
   $('sports').innerHTML=Object.entries(S).map(([k,s])=>`<button class="chip" style="--c:${s.c}" data-s="${k}" aria-pressed="${!offS.has(k)}">${s.e} ${esc(s.n)}</button>`).join('');
   $('comps').innerHTML=Object.entries(S).map(([k,s])=>{const cs=Object.entries(C).filter(([,c])=>c.s===k);return cs.length>1?`<div><h3>${s.e} ${esc(s.n)}</h3><div class="chips">${cs.map(([ck,c])=>`<button class="chip sm" style="--c:${s.c}" data-c="${ck}" aria-pressed="${!offC.has(ck)&&!offS.has(k)}">${esc(c.n)}</button>`).join('')}</div></div>`:''}).join('');
-  $('imp').setAttribute('aria-pressed',onlyImp);$('fr').setAttribute('aria-pressed',onlyFR);
+  $('imp').setAttribute('aria-pressed',onlyImp);$('fr').setAttribute('aria-pressed',onlyFR);$('ns').setAttribute('aria-pressed',noSpoil);
 };
 const pill=(e,n)=>`<button class="ev i${e.imp}${isLive(e,n)?' live':isPast(e,n)?' past':''}" style="--c:${S[e.sp].c}" data-id="${e.id}"><span class="t">${hm(e.s)}</span><span class="ti">${S[e.sp].e} ${TT(e)}</span><span class="cp">${where(e)}</span></button>`;
 const card=e=>{const n=new Date(),live=isLive(e,n),p=live?Math.min(100,(n-e.s)/(e.e-e.s)*100):0;return `<button class="card i${e.imp}" style="--c:${S[e.sp].c}" data-id="${e.id}"><div class="h"><span>${S[e.sp].e} ${where(e)}</span><span>${hm(e.s)} – ${hm(e.e)}</span></div><div class="ti">${TT(e)}</div>${live?`<div class="bar"><i style="width:${p.toFixed(0)}%"></i></div>`:''}<div class="h"><span>${rel(e)}</span><span>${esc(LIVE?e.tv||'':C[e.c].tv)}</span></div></button>`};
@@ -641,7 +643,8 @@ const vSeasons=()=>{
 };
 const COLS={pts:[['Rang','n'],['Athlète','t'],['Pays','t'],['Points','n b']],nfl:[['Seed','n'],['Équipe','t'],['Div.','t'],['V','n'],['D','n'],['%','n b']],team:[['Pos.','n'],['Équipe','t'],['Pts','n b']],foot:[['#','n'],['Équipe','t'],['J','n'],['G','n'],['N','n'],['P','n'],['Diff','n'],['Pts','n b']],wl:[['#','n'],['Équipe','t'],['V','n'],['D','n'],['%','n b']],nhl:[['#','n'],['Équipe','t'],['MJ','n'],['V','n'],['D','n'],['DP','n'],['Pts','n b']],rug:[['#','n'],['Équipe','t'],['J','n'],['G','n'],['N','n'],['P','n'],['Bonus','n'],['Pts','n b']],solo:[['Rang','n'],['Joueur','t'],['Pays','t'],['Points','n b'],['Évol.','n']],motor:[['Pos.','n'],['Pilote','t'],['Équipe','t'],['Pts','n b']]};
 const cells=(k,r,i)=>{const sg=x=>x>0?'+'+x:x;const pc=r=>(r.w/(r.w+r.l)).toFixed(3).replace(/^0/,'');switch(k){case'pts':return[i+1,r.n,r.x,r.pts];case'nfl':return[i+1,r.n,r.div,r.w,r.l,pc(r)];case'team':return[i+1,r.n,r.pts];case'foot':return[i+1,r.n,r.P,r.w,r.d,r.l,sg(r.gf-r.ga),r.pts];case'wl':return[i+1,r.n,r.w,r.l,(r.w/(r.w+r.l)).toFixed(3).replace(/^0/,'')];case'nhl':return[i+1,r.n,r.G,r.w,r.l,r.o,r.pts];case'rug':return[i+1,r.n,r.P,r.w,r.d,r.l,r.b,r.pts];case'solo':return[i+1,r.n,r.x,r.pts.toLocaleString('fr-FR'),r.ev>0?'▲'+r.ev:r.ev<0?'▼'+(-r.ev):'='];default:return[i+1,r.n,r.x,r.pts]}};
-const bracket=t=>{const pl=(m,side)=>{const nmv=who(t,m,side),p=side?m.b:m.a,k=known(t,m,side),win=m.played&&m.w===p,fl=k?flag(p.n,t.c):'',rk=k?rkTxt(t.rk,p.n):'';return `<div class="pl${win?' win':''}${m.played&&!win?' lose':''}"><span class="nm">${esc(nmv)}${fl}${rk?` <small class="rk">${rk}</small>`:''}</span>${m.played?`<span class="sc">${m.sc.map(x=>`<b>${x[side]}</b>`).join('')}</span>`:''}</div>`};
+let drawPeek=false;
+const bracket=t=>{if(noSpoil&&!drawPeek)return `<div class="empty">🙈 Tableau masqué : le mode no spoil est activé. <button class="ghost" data-showdraw="1">Afficher quand même</button></div>`;const pl=(m,side)=>{const nmv=who(t,m,side),p=side?m.b:m.a,k=known(t,m,side),win=m.played&&m.w===p,fl=k?flag(p.n,t.c):'',rk=k?rkTxt(t.rk,p.n):'';return `<div class="pl${win?' win':''}${m.played&&!win?' lose':''}"><span class="nm">${esc(nmv)}${fl}${rk?` <small class="rk">${rk}</small>`:''}</span>${m.played?`<span class="sc">${m.sc.map(x=>`<b>${x[side]}</b>`).join('')}</span>`:''}</div>`};
   return `<div class="brk">${t.R.map(ms=>`<div class="rd"><h3>${esc(ms[0].lab)}<small>${ms[0].dl||(ms[0].today?'Aujourd’hui':shortD(dayAt(ms[0].di)))}</small></h3><div class="ms">${ms.map(m=>`<div class="mt${m.today?' td':''}">${pl(m,0)}${pl(m,1)}</div>`).join('')}</div></div>`).join('')}<div class="rd ch"><h3>Vainqueur</h3><div class="ms"><div class="mt">${(()=>{const f=t.R[t.R.length-1][0];return `<div class="pl win"><span class="nm">${f.played?'🏆 '+esc(f.w.n)+flag(f.w.n,t.c):'à déterminer'}</span></div>`})()}</div></div></div></div>`};
 const CUPS=new Set(['ldc','uel','uecl','cc','chal']);
 const nextRound=t=>{const n=new Date(),ev=EV.filter(e=>!isPast(e,n)&&tblFor(e)===t.id);if(!ev.length)return null;const d0=ev[0].s,win=t.kind==='foot'||t.kind==='rug'?4:t.kind==='nfl'?7:t.kind==='draw'?3:2;let l=ev.filter(e=>e.s-d0<win*864e5),title='Prochaine journée'+(l[0].tag?' · '+l[0].tag:'');
@@ -669,18 +672,18 @@ const teamLogo=n=>{for(const t of TB)for(const r of t.rows||[])if(r.n===n&&r.log
 const vTeam=()=>{if(!teamSel)return '<div class="empty">Touche une équipe dans un classement pour ouvrir sa page.</div>';const n=teamSel.n,sp=S[teamSel.sp]||S.foot,now=new Date(),lg=teamLogo(n);
   const ranks=TB.filter(t=>t.sp===teamSel.sp&&(t.rows||[]).some(r=>r.n===n)).map(t=>{const i=t.rows.findIndex(r=>r.n===n),r=t.rows[i],p=i+1;const det=t.kind==='foot'?`${r.pts} pts · ${r.w}V ${r.d}N ${r.l}D`:t.kind==='nhl'?`${r.pts} pts · ${r.w}-${r.l}-${r.o}`:t.kind==='rug'?`${r.pts} pts`:`${r.w}-${r.l}`;return `<button class="rkc" data-gork="${t.id}"><b>${ord(p)}</b><span>${esc(t.n)}</span><small>${esc(det)}</small></button>`}).join('');
   const mine=EV.filter(e=>e.a===n||e.b===n),next=mine.filter(e=>!isPast(e,now)),past=mine.filter(e=>isPast(e,now)).reverse().slice(0,8);
-  const res=e=>{if(e.sa==null||e.st!=='post')return '';const m=+(e.a===n?e.sa:e.sb),o=+(e.a===n?e.sb:e.sa),k=m>o?'V':m<o?'D':'N';return `<span class="res r${k}">${k}</span>`};
+  const res=e=>{if(e.sa==null||e.st!=='post')return '';if(hide(e))return '<span class="res rH">?</span>';const m=+(e.a===n?e.sa:e.sb),o=+(e.a===n?e.sb:e.sa),k=m>o?'V':m<o?'D':'N';return `<span class="res r${k}">${k}</span>`};
   return `<div class="nav"><button class="ghost" data-back="1">‹ Retour</button></div><div class="team" style="--c:${sp.c}">${lg?`<img class="tlg" src="${esc(lg)}" alt="">`:`<span class="tem">${sp.e}</span>`}<div><h2>${esc(n)}${flag(n,'')}</h2><span class="note">${sp.e} ${esc(sp.n)}</span></div></div>
   ${ranks?`<div class="rks">${ranks}</div>`:''}
   <section class="sec"><h2>Prochains matchs <small>${next.length?next.length+' au programme':''}</small></h2>${next.length?dayGroups(next):'<div class="empty">Aucun match prévu dans les 4 prochaines semaines.</div>'}</section>
   <section class="sec"><h2>Derniers résultats</h2>${past.length?`<div class="list">${past.map(e=>`<div class="rl">${res(e)}${pill(e,now)}</div>`).join('')}</div>`:'<div class="empty">Pas de résultat récent.</div>'}</section>`};
 const VIEWS=['maintenant','semaine','mois','saisons','classements','equipe'];
 const view=()=>{const h=location.hash.slice(1);return VIEWS.includes(h)?h:'maintenant'};
-const render=()=>{const v=view();document.querySelectorAll('.tabs a').forEach(a=>a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));$('view').innerHTML=v==='semaine'?vWeek():v==='mois'?vMonth():v==='saisons'?vSeasons():v==='classements'?vRank():v==='equipe'?vTeam():vNow();
+const render=()=>{if(view()!=='classements')drawPeek=false;const v=view();document.querySelectorAll('.tabs a').forEach(a=>a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));$('view').innerHTML=v==='semaine'?vWeek():v==='mois'?vMonth():v==='saisons'?vSeasons():v==='classements'?vRank():v==='equipe'?vTeam():vNow();
   const n=new Date();$('clock').innerHTML=`<b>${hm(n)}</b>${longD(n)}`};
 const open=e=>{curEv=e;const s=S[e.sp],n=new Date(),se=seasonOf(e.c,e.s),tb=tblFor(e),pa=e.rk&&pos(e.rk,e.a),pb=e.rk&&pos(e.rk,e.b);$('panel').style.setProperty('--c',s.c);
   const aff=pa&&pb?`<dt>Affiche</dt><dd>${SOLO.has(e.rk)?`n°${pa} mondial contre n°${pb}`:`${ord(pa)} contre ${ord(pb)}`}${Math.abs(pa-pb)<=1&&Math.max(pa,pb)<=4?' · <span style="color:var(--live)">choc au sommet</span>':''}</dd>`:'';
-  $('panel').innerHTML=`<div class="ph"><div class="k">${s.e} ${esc(s.n)} · ${esc(C[e.c].n)}${e.tn?' · '+esc(e.tn):''}</div><h2 id="pt">${TT(e)}</h2></div><div class="pb"><dl class="kv"><dt>Quand</dt><dd>${longD(e.s)}, ${hm(e.s)} – ${hm(e.e)}${e.approx?' <span class="note">(horaire indicatif)</span>':''}</dd><dt>Statut</dt><dd${isLive(e,n)?' style="color:var(--live)"':''}>${rel(e)}</dd>${e.tag?`<dt>Étape</dt><dd>${esc(e.tag)}</dd>`:''}${e.podium&&e.podium.length?`<dt>Podium</dt><dd>${e.podium.map((p,i)=>`${['🥇','🥈','🥉'][i]} ${esc(p.n)}${p.nat==='FRA'?' 🇫🇷':` <span class="note">${esc(p.nat)}</span>`}`).join('<br>')}</dd>`:''}${aff}${se?`<dt>Avancement</dt><dd>${se.n} · ${Math.round(se.p*100)} %<div class="prog"><i style="width:${(se.p*100).toFixed(1)}%"></i></div><span class="note">du ${shortD(se.a)} au ${shortD(new Date(se.b-864e5))}</span></dd>`:''}<dt>À suivre sur</dt><dd>${LIVE?esc(e.tv||'Non communiqué'):esc(C[e.c].tv)+' <span class="note">(fictif)</span>'}</dd><dt>Importance</dt><dd><div class="imps" role="group" aria-label="Importance">${[[1,'Courant'],[2,'Gros match'],[3,'★ À ne pas manquer']].map(([v,l])=>`<button class="ip" data-setimp="${v}" aria-pressed="${e.imp===v}">${l}</button>`).join('')}</div><span class="note">${OVR[e.key]?`Réglé par toi · <button class="lnk" data-setimp="0">revenir à l’automatique (${['','courant','gros match','à ne pas manquer'][e.auto]})</button>`:'Calculé automatiquement, touche pour changer'}</span></dd></dl><div class="acts">${e.a&&e.rk&&!SOLO.has(e.rk)?[e.a,e.b].map(x=>`<button class="ghost" data-team="${esc(x)}" data-tsp="${e.sp}">Fiche ${esc(x)}</button>`).join(''):''}${isPast(e,n)?`<a class="ghost yt" href="${esc(ytQ(e))}" target="_blank" rel="noopener">▶ Voir le résumé</a>`:''}${tb?`<button class="ghost" data-gork="${tb}">${e.draw?'Voir le tableau':'Voir le classement'}</button>`:''}<button class="ghost" data-hide="${e.c}">Masquer ${esc(C[e.c].n)}</button><button class="ghost" id="close">Fermer</button></div></div>`;
+  $('panel').innerHTML=`<div class="ph"><div class="k">${s.e} ${esc(s.n)} · ${esc(C[e.c].n)}${e.tn?' · '+esc(e.tn):''}</div><h2 id="pt">${TT(e)}</h2></div><div class="pb"><dl class="kv"><dt>Quand</dt><dd>${longD(e.s)}, ${hm(e.s)} – ${hm(e.e)}${e.approx?' <span class="note">(horaire indicatif)</span>':''}</dd><dt>Statut</dt><dd${isLive(e,n)?' style="color:var(--live)"':''}>${rel(e)}</dd>${e.tag?`<dt>Étape</dt><dd>${esc(e.tag)}</dd>`:''}${hide(e)&&(e.podium&&e.podium.length||e.sa!=null&&e.st&&e.st!=='pre')?`<dt>Résultat</dt><dd><button class="ghost" data-reveal="1">👁 Afficher le résultat</button></dd>`:''}${e.podium&&e.podium.length&&!hide(e)?`<dt>Podium</dt><dd>${e.podium.map((p,i)=>`${['🥇','🥈','🥉'][i]} ${esc(p.n)}${p.nat==='FRA'?' 🇫🇷':` <span class="note">${esc(p.nat)}</span>`}`).join('<br>')}</dd>`:''}${aff}${se?`<dt>Avancement</dt><dd>${se.n} · ${Math.round(se.p*100)} %<div class="prog"><i style="width:${(se.p*100).toFixed(1)}%"></i></div><span class="note">du ${shortD(se.a)} au ${shortD(new Date(se.b-864e5))}</span></dd>`:''}<dt>À suivre sur</dt><dd>${LIVE?esc(e.tv||'Non communiqué'):esc(C[e.c].tv)+' <span class="note">(fictif)</span>'}</dd><dt>Importance</dt><dd><div class="imps" role="group" aria-label="Importance">${[[1,'Courant'],[2,'Gros match'],[3,'★ À ne pas manquer']].map(([v,l])=>`<button class="ip" data-setimp="${v}" aria-pressed="${e.imp===v}">${l}</button>`).join('')}</div><span class="note">${OVR[e.key]?`Réglé par toi · <button class="lnk" data-setimp="0">revenir à l’automatique (${['','courant','gros match','à ne pas manquer'][e.auto]})</button>`:'Calculé automatiquement, touche pour changer'}</span></dd></dl><div class="acts">${e.a&&e.rk&&!SOLO.has(e.rk)?[e.a,e.b].map(x=>`<button class="ghost" data-team="${esc(x)}" data-tsp="${e.sp}">Fiche ${esc(x)}</button>`).join(''):''}${isPast(e,n)?`<a class="ghost yt" href="${esc(ytQ(e))}" target="_blank" rel="noopener">▶ Voir le résumé</a>`:''}${tb?`<button class="ghost" data-gork="${tb}">${e.draw?'Voir le tableau':'Voir le classement'}</button>`:''}<button class="ghost" data-hide="${e.c}">Masquer ${esc(C[e.c].n)}</button><button class="ghost" id="close">Fermer</button></div></div>`;
   $('ov').classList.add('open');$('close').focus()};
 const ytQ=e=>{const sp=e.sp,y=e.s.getFullYear(),comp=e.tn||C[e.c].n;let q;
   if(sp==='foot')q=e.a?`${e.a} ${e.b} résumé ${comp} ${e.s.toLocaleDateString('fr-FR',{month:'long'})} ${y}`:`${comp} résumé ${y}`;
@@ -700,6 +703,9 @@ document.addEventListener('click',ev=>{
   else if(b.dataset.c){const k=b.dataset.c,sp=C[k].s;if(offS.has(sp)){offS.delete(sp);Object.keys(C).forEach(c=>{if(C[c].s===sp&&c!==k)offC.add(c)});offC.delete(k)}else offC.has(k)?offC.delete(k):offC.add(k)}
   else if(b.id==='imp')onlyImp=!onlyImp;
   else if(b.id==='fr')onlyFR=!onlyFR;
+  else if(b.id==='ns')noSpoil=!noSpoil;
+  else if(b.dataset.reveal){REV.add(curEv.key);save();render();open(curEv);return}
+  else if(b.dataset.showdraw){drawPeek=true;render();return}
   else if(b.id==='all'){offS.clear();offC.clear()}
   else if(b.id==='none')Object.keys(S).forEach(k=>offS.add(k));
   else if(b.id==='fine'){const o=$('comps').classList.toggle('open');b.setAttribute('aria-expanded',o);b.textContent='Compétitions '+(o?'▴':'▾');return}
