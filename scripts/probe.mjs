@@ -16,6 +16,6 @@ for (const u of URLS) {
   try {
     const r = await fetch(u, { headers: { 'user-agent': 'coup-d-envoi (usage perso)', accept: 'application/json' } });
     const t = await r.text();
-    console.log(`\n=== ${r.status} ${u}\n${t.slice(0, 700).replace(/\s+/g, ' ')}`);
+    console.log(`\n=== ${r.status} ${u}\n${t.slice(0, URLS.length <= 2 ? 3500 : 700).replace(/\s+/g, ' ')}`);
   } catch (e) { console.log(`\n=== ERR ${u} ${e.message}`); }
 }
