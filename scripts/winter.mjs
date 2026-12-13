@@ -140,6 +140,28 @@ const BIA = `2026-11-26|Kontiolahti|H|ind
 2027-03-21|Oslo|H|mas
 2027-03-21|Oslo|F|mas`;
 
+// Cyclo-cross 2026-27 : Coupe du monde UCI (12 manches), Mondiaux d'Ostende, Superprestige et X2O Trofee
+const CX = `2026-11-27|Ostrava|cx
+2026-11-29|Tábor|cx
+2026-12-13|Glasgow|cx
+2026-12-19|Anvers|cx
+2026-12-20|Coxyde|cx
+2026-12-26|Gavere|cx
+2026-12-27|Namur|cx
+2026-12-29|Besançon|cx
+2027-01-03|Zonhoven|cx
+2027-01-17|Benidorm|cx
+2027-01-23|Hamme|cx
+2027-01-24|Hoogerheide|cx
+2026-12-06|Ruddervoorde|sp
+2026-12-25|Heusden-Zolder|sp
+2026-12-30|Diegem|sp
+2027-01-02|Gullegem|sp
+2026-12-22|Hofstade|x2o
+2026-12-23|Loenhout|x2o
+2027-01-01|Baal|x2o
+2027-02-07|Lille|x2o
+2027-02-14|Bruxelles|x2o`;
 const DISC = { GS: 'Slalom géant', SL: 'Slalom', DH: 'Descente', SG: 'Super-G' };
 const FMT = { ind: ['Individuel', 120], spr: ['Sprint', 75], pur: ['Poursuite', 50], mas: ['Mass start', 45], rel: ['Relais mixte', 75], smr: ['Single mixte', 40] };
 const G = { H: 'messieurs', F: 'dames', X: '' };
@@ -167,5 +189,17 @@ export function winterEvents() {
     const imp = m ? (f === 'mas' || f === 'pur' ? 3 : 2) : v === 'Le Grand-Bornand' || f === 'mas' ? 2 : 1;
     out.push({ id: `bia-${d}-${g}-${f}`, c: m ? 'biamdx' : 'biawc', s: iso(d, h), dur, title: `${lab} ${G[g]}`.trim(), imp, tag: m ? 'Championnats du monde' : 'Coupe du monde', tn: m ? 'Mondiaux · Otepää' : v, st: 'pre', approx: 1 });
   }
+  let rnd = 0;
+  for (const l of CX.split('\n')) {
+    const [d, v, k] = l.split('|');
+    const wc = k === 'cx';
+    if (wc) rnd++;
+    const tag = wc ? `Coupe du monde · manche ${rnd}/12` : k === 'sp' ? 'Superprestige' : 'X2O Trofee';
+    const imp = wc ? (v === 'Besançon' ? 2 : 1) : 1;
+    out.push({ id: `cx-${d}-F`, c: wc ? 'cx' : 'cxo', s: iso(d, 13), dur: 60, title: 'Élite dames', imp, tag, tn: v, st: 'pre', approx: 1 });
+    out.push({ id: `cx-${d}-H`, c: wc ? 'cx' : 'cxo', s: iso(d, 14.75), dur: 65, title: 'Élite messieurs', imp: wc ? Math.max(imp, 2) : 1, tag, tn: v, st: 'pre', approx: 1 });
+  }
+  out.push({ id: 'cx-wch-F', c: 'cx', s: iso('2027-01-30', 14.5), dur: 60, title: 'Élite dames', imp: 3, tag: 'Championnats du monde', tn: 'Mondiaux · Ostende', st: 'pre', approx: 1 });
+  out.push({ id: 'cx-wch-H', c: 'cx', s: iso('2027-01-31', 15), dur: 65, title: 'Élite messieurs', imp: 3, tag: 'Championnats du monde', tn: 'Mondiaux · Ostende', st: 'pre', approx: 1 });
   return out;
 }
