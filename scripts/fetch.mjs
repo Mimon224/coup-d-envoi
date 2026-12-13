@@ -3,6 +3,7 @@
 // Usage : node scripts/fetch.mjs [dossier_sortie]   (Node 20+)
 import { mkdir, writeFile, readFile } from 'node:fs/promises';
 import { winterEvents } from './winter.mjs';
+import { wikiResults } from './wiki.mjs';
 
 const OUT = process.argv[2] || 'site/data';
 const ESPN = 'https://site.api.espn.com/apis/site/v2/sports/';
@@ -237,7 +238,19 @@ async function main() {
   } catch (e) { data.errors.push('f1'); console.warn('f1 :', e.message); }
 
   // Sports d'hiver : calendriers saisis à la main (scripts/winter.mjs)
-  { const now = Date.now(); data.events.push(...winterEvents().filter(e => { const t = Date.parse(e.s); return t > now - PAST_DAYS * 864e5 && t < now + 120 * 864e5; })); }
+  const W = winterEvents();
+  // Résultats lus sur Wikipédia : podiums et classement du biathlon, tableau de l'Ally Pally
+  try {
+    const wr = await wikiResults();
+    if (wr.biathlon) {
+      let n = 0;
+      for (const r of wr.biathlon.results) { const e = W.find(x => x.id === `bia-${r.d}-${r.g}-${r.fmt}`); if (e) { e.podium = r.podium; e.st = 'post'; n++; } }
+      data.biathlon = { standings: wr.biathlon.standings };
+      console.log(`wiki biathlon… ${n} podiums, classement ${Object.keys(wr.biathlon.standings).join('+') || 'absent'}`);
+    }
+    if (wr.darts?.length) { data.darts = wr.darts; console.log(`wiki fléchettes… ${wr.darts.map(r => r.label + ':' + r.matches.filter(m => m.sa != null).length + '/' + r.matches.length).join(' ')}`); }
+  } catch (e) { data.errors.push('wiki'); console.warn('wiki :', e.message); }
+  { const now = Date.now(); data.events.push(...W.filter(e => { const t = Date.parse(e.s); return t > now - PAST_DAYS * 864e5 && t < now + 120 * 864e5; })); }
 
   // Si tout a échoué (source en panne), on garde le fichier précédent plutôt que d'afficher du vide.
   if (!data.events.length) {

@@ -19,6 +19,6 @@ for (const v of ['maintenant', 'semaine', 'mois', 'saisons', 'classements']) {
   try { location.hash = '#' + v; hc(); const t = els.view.innerHTML; console.log(v.padEnd(12), t.length, 'car.,', (t.match(/data-id=/g) || []).length, 'matchs affichés'); } catch (e) { errs.push(v + ': ' + e.message); }
 }
 try { location.hash = '#semaine'; hc(); const ids = [...els.view.innerHTML.matchAll(/data-id="(\d+)"/g)].map(x => x[1]).slice(0, 60); for (const id of ids) clk({ target: { closest: () => ({ dataset: { id } }) } }); console.log('fiches ouvertes :', ids.length); } catch (e) { errs.push('fiche: ' + e.message); }
-try { for (const t of ['l1', 'pl', 'ldc', 'afc', 'nfc', 'f1', 'f1-t']) clk({ target: { closest: () => ({ dataset: { rk: t } }) } }); location.hash = '#classements'; hc(); console.log('classements ok'); } catch (e) { errs.push('classements: ' + e.message); }
+try { for (const t of ['l1', 'pl', 'ldc', 'afc', 'nfc', 'f1', 'f1-t', 'bia-h', 'pdcw', 'euro']) clk({ target: { closest: () => ({ dataset: { rk: t } }) } }); location.hash = '#classements'; hc(); console.log('classements ok'); } catch (e) { errs.push('classements: ' + e.message); }
 console.log('source affichée :', els.src?.textContent);
 if (errs.length) { console.log('ERREURS :\n' + errs.join('\n')); process.exitCode = 1; } else console.log('Aucune erreur.');
