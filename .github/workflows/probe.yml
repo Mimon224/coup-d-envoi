@@ -6,6 +6,10 @@ on:
         description: 'URLs séparées par des espaces (vide = liste par défaut)'
         required: false
         default: ''
+      script:
+        description: 'script à lancer'
+        required: false
+        default: 'probe.mjs'
 jobs:
   probe:
     runs-on: ubuntu-latest
@@ -13,4 +17,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
-      - run: node scripts/probe.mjs ${{ github.event.inputs.urls }}
+      - run: node scripts/${{ github.event.inputs.script || 'probe.mjs' }} ${{ github.event.inputs.urls }}
