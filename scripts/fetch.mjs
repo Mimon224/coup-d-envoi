@@ -2,6 +2,7 @@
 // Sources publiques sans clé : ESPN (foot, NBA, NFL, NHL) et Jolpica (F1).
 // Usage : node scripts/fetch.mjs [dossier_sortie]   (Node 20+)
 import { mkdir, writeFile, readFile } from 'node:fs/promises';
+import { winterEvents } from './winter.mjs';
 
 const OUT = process.argv[2] || 'site/data';
 const ESPN = 'https://site.api.espn.com/apis/site/v2/sports/';
@@ -179,6 +180,9 @@ async function main() {
     data.events.push(...f.events.filter(e => { const t = Date.parse(e.s); return t > now - PAST_DAYS * 864e5 && t < now + 120 * 864e5; }));
     console.log(`f1… ${f.events.length} séances, ${f.drivers.length} pilotes`);
   } catch (e) { data.errors.push('f1'); console.warn('f1 :', e.message); }
+
+  // Sports d'hiver : calendriers saisis à la main (scripts/winter.mjs)
+  { const now = Date.now(); data.events.push(...winterEvents().filter(e => { const t = Date.parse(e.s); return t > now - PAST_DAYS * 864e5 && t < now + 120 * 864e5; })); }
 
   // Si tout a échoué (source en panne), on garde le fichier précédent plutôt que d'afficher du vide.
   if (!data.events.length) {
