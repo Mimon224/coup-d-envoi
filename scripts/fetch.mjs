@@ -22,6 +22,9 @@ export const SOURCES = [
   { c: 'nba', path: 'basketball/nba', dur: 150, kind: 'wl' },
   { c: 'nfl', path: 'football/nfl', dur: 200, kind: 'nfl' },
   { c: 'nhl', path: 'hockey/nhl', dur: 150, kind: 'nhl' },
+  // Rugby : matchs seulement (le classement ESPN n'est pas à jour)
+  { c: 't14', path: 'rugby/270559', dur: 110, kind: 'rug', noStandings: true },
+  { c: 'cc', path: 'rugby/271937', dur: 110, kind: 'rug', noStandings: true },
 ];
 
 const PAST_DAYS = 3, NEXT_DAYS = 28;
@@ -161,6 +164,42 @@ async function f1() {
   return { season, events: [...mapF1(cal?.MRData?.RaceTable?.Races), ...mapF1(nxt?.MRData?.RaceTable?.Races)], drivers, teams };
 }
 
+// ---------- EuroLeague (flux officiel) ----------
+const EL_GAMES = s => `https://feeds.incrowdsports.com/provider/euroleague-feeds/v2/competitions/E/seasons/E${s}/games`;
+const EL_STAND = s => `https://api-live.euroleague.net/v1/standings?seasonCode=E${s}`;
+const EL_FR = new Set(['PRS', 'ASV', 'MCO']);
+export function mapEuroGames(list, now = Date.now()) {
+  const out = [];
+  for (const g of list || []) {
+    const t = Date.parse(g.date); if (!t) continue;
+    const st = /live|progress/i.test(g.status) ? 'in' : (/result|played|finished|closed/i.test(g.status) || (t < now - 3 * 36e5 && (g.home?.score || g.away?.score))) ? 'post' : 'pre';
+    const rs = g.phaseType?.code === 'RS';
+    out.push({ id: `euro-${g.identifier || g.code}`, c: 'euro', s: new Date(t).toISOString(), dur: 120,
+      a: g.home?.abbreviatedName || g.home?.name, b: g.away?.abbreviatedName || g.away?.name,
+      la: g.home?.imageUrls?.crest || '', lb: g.away?.imageUrls?.crest || '',
+      sa: st === 'pre' ? null : String(g.home?.score ?? ''), sb: st === 'pre' ? null : String(g.away?.score ?? ''),
+      st, det: st === 'in' && g.quarter ? `Q${g.quarter}` : '', tag: rs ? `J${g.round?.round}/38` : (g.phaseType?.name || g.round?.name || ''),
+      frA: EL_FR.has(g.home?.code), frB: EL_FR.has(g.away?.code), hc: g.home?.code, ac: g.away?.code });
+  }
+  return out;
+}
+export function mapEuroStandings(xml, games) {
+  if (!xml) return null;
+  const meta = {}; for (const g of games) { meta[g.hc] = { n: g.a, logo: g.la }; meta[g.ac] = { n: g.b, logo: g.lb }; }
+  const v = (b, k) => (b.match(new RegExp(`<${k}>([^<]*)</${k}>`)) || [])[1];
+  const rows = [...xml.matchAll(/<team>([\s\S]*?)<\/team>/g)].map(m => { const b = m[1], code = v(b, 'code'); const w = +v(b, 'wins'), l = +v(b, 'losses');
+    return { n: meta[code]?.n || v(b, 'name'), logo: meta[code]?.logo || '', rank: +v(b, 'ranking'), w, l, pct: w + l ? w / (w + l) : 0 }; });
+  rows.sort((a, b) => a.rank - b.rank);
+  return rows.length ? { kind: 'wl', groups: [{ name: 'Saison régulière', rows }] } : null;
+}
+async function euroleague() {
+  const y = new Date().getUTCMonth() >= 7 ? new Date().getUTCFullYear() : new Date().getUTCFullYear() - 1;
+  const j = await getJSON(EL_GAMES(y));
+  const all = mapEuroGames(j?.data);
+  let xml = null; try { const r = await fetch(EL_STAND(y)); if (r.ok) xml = await r.text(); } catch {}
+  return { events: all, standings: mapEuroStandings(xml, all) };
+}
+
 // ---------- principal ----------
 async function main() {
   const data = { updated: new Date().toISOString(), events: [], standings: {}, f1: null, errors: [] };
@@ -168,11 +207,18 @@ async function main() {
     process.stdout.write(`${src.c}… `);
     const evs = await espnEvents(src);
     data.events.push(...evs);
-    const st = mapEspnStandings(await getJSON(`${ESPN_ST}${src.path}/standings`), src);
+    const st = src.noStandings ? null : mapEspnStandings(await getJSON(`${ESPN_ST}${src.path}/standings`), src);
     if (st) data.standings[src.c] = { kind: src.kind, ...st };
     if (!evs.length && !st) data.errors.push(src.c);
     console.log(`${evs.length} matchs${st ? ', classement ok' : ''}`);
   }
+  try {
+    const el = await euroleague(), now = Date.now();
+    const evs = el.events.filter(e => { const t = Date.parse(e.s); return t > now - PAST_DAYS * 864e5 && t < now + NEXT_DAYS * 864e5; });
+    data.events.push(...evs); if (el.standings) data.standings.euro = el.standings;
+    data.frTeams = [...new Set(el.events.flatMap(e => [e.frA && e.a, e.frB && e.b]).filter(Boolean))];
+    console.log(`euro… ${evs.length} matchs${el.standings ? ', classement ok' : ''}`);
+  } catch (e) { data.errors.push('euro'); console.warn('euro :', e.message); }
   try {
     const f = await f1();
     data.f1 = { season: f.season, drivers: f.drivers, teams: f.teams };

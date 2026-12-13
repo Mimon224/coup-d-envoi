@@ -162,6 +162,44 @@ const CX = `2026-11-27|Ostrava|cx
 2027-01-01|Baal|x2o
 2027-02-07|Lille|x2o
 2027-02-14|Bruxelles|x2o`;
+// Fléchettes : Championnat du monde PDC 2026-27 (Ally Pally) et Premier League 2027. Heures de Paris.
+const PDC = `2026-12-11|1er tour|E
+2026-12-12|1er tour|AE
+2026-12-13|1er tour|AE
+2026-12-14|1er tour|E
+2026-12-15|1er tour|AE
+2026-12-16|1er tour|AE
+2026-12-17|1er tour|AE
+2026-12-18|1er tour|AE
+2026-12-19|1er tour|AE
+2026-12-20|2e tour|AE
+2026-12-21|2e tour|AE
+2026-12-22|2e tour|AE
+2026-12-23|2e tour|AE
+2026-12-27|3e tour|AE
+2026-12-28|3e tour|AE
+2026-12-29|3e et 4e tours|AE
+2026-12-30|4e tour|AE
+2027-01-01|Quarts de finale|AE
+2027-01-02|Demi-finales|E
+2027-01-03|Finale|F`;
+const PL27 = `2027-02-04|Glasgow
+2027-02-11|Berlin
+2027-02-18|Newcastle
+2027-02-25|Belfast
+2027-03-04|Cardiff
+2027-03-11|Nottingham
+2027-03-18|Dublin
+2027-03-25|Anvers
+2027-04-01|Brighton
+2027-04-08|Manchester
+2027-04-15|Rotterdam
+2027-04-22|Liverpool
+2027-04-29|Birmingham
+2027-05-06|Leeds
+2027-05-13|Aberdeen
+2027-05-20|Sheffield
+2027-05-27|Londres`;
 const DISC = { GS: 'Slalom géant', SL: 'Slalom', DH: 'Descente', SG: 'Super-G' };
 const FMT = { ind: ['Individuel', 120], spr: ['Sprint', 75], pur: ['Poursuite', 50], mas: ['Mass start', 45], rel: ['Relais mixte', 75], smr: ['Single mixte', 40] };
 const G = { H: 'messieurs', F: 'dames', X: '' };
@@ -199,6 +237,15 @@ export function winterEvents() {
     out.push({ id: `cx-${d}-F`, c: wc ? 'cx' : 'cxo', s: iso(d, 13), dur: 60, title: 'Élite dames', imp, tag, tn: v, st: 'pre', approx: 1 });
     out.push({ id: `cx-${d}-H`, c: wc ? 'cx' : 'cxo', s: iso(d, 14.75), dur: 65, title: 'Élite messieurs', imp: wc ? Math.max(imp, 2) : 1, tag, tn: v, st: 'pre', approx: 1 });
   }
+  for (const l of PDC.split('\n')) {
+    const [d, r, k] = l.split('|');
+    const big = /Quarts|Demi|Finale/.test(r);
+    if (k.includes('A')) out.push({ id: `pdc-${d}-A`, c: 'pdcw', s: iso(d, 13.5), dur: 240, title: 'Session de l’après-midi', imp: big ? 2 : 1, tag: r, tn: 'Ally Pally', st: 'pre', approx: 1 });
+    if (k.includes('E')) out.push({ id: `pdc-${d}-E`, c: 'pdcw', s: iso(d, 20), dur: 240, title: 'Session du soir', imp: big ? 3 : 2, tag: r, tn: 'Ally Pally', st: 'pre', approx: 1 });
+    if (k === 'F') out.push({ id: `pdc-${d}-F`, c: 'pdcw', s: iso(d, 20), dur: 210, title: 'Finale', imp: 3, tag: r, tn: 'Ally Pally', st: 'pre', approx: 1 });
+  }
+  PL27.split('\n').forEach((l, i, a) => { const [d, v] = l.split('|'); const fin = i === a.length - 1;
+    out.push({ id: `pdcpl-${d}`, c: 'pdcpl', s: iso(d, 20), dur: 240, title: fin ? 'Finals Night' : `Soirée ${i + 1}`, imp: fin ? 3 : 1, tag: fin ? 'Finale' : `Soirée ${i + 1}/16`, tn: v, st: 'pre', approx: 1 }); });
   out.push({ id: 'cx-wch-F', c: 'cx', s: iso('2027-01-30', 14.5), dur: 60, title: 'Élite dames', imp: 3, tag: 'Championnats du monde', tn: 'Mondiaux · Ostende', st: 'pre', approx: 1 });
   out.push({ id: 'cx-wch-H', c: 'cx', s: iso('2027-01-31', 15), dur: 65, title: 'Élite messieurs', imp: 3, tag: 'Championnats du monde', tn: 'Mondiaux · Ostende', st: 'pre', approx: 1 });
   return out;

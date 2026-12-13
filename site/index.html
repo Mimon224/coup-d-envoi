@@ -439,7 +439,8 @@ m1000:Y=>[[D(Y,3,3),D(Y,3,14),'Indian Wells','ev'],[D(Y,3,17),D(Y,3,28),'Miami',
 t500:Y=>[[D(Y,1,4),D(Y,11,7),'Tout au long de la saison','reg']],t250:Y=>[[D(Y,1,4),D(Y,11,7),'Tout au long de la saison','reg']],
 tfin:Y=>[[D(Y,1,2),D(Y,1,11),'United Cup','ev'],[D(Y,11,14),D(Y,11,21),'ATP Finals','po'],[D(Y,11,23),D(Y,11,28),'Coupe Davis','ev']],
 pdcw:Y=>[[D(Y,12,11),D(Y+1,1,3),'Ally Pally','po']],pdcpl:Y=>[[D(Y,2,4),D(Y,5,27),'Premier League','reg']],
-pdcm:Y=>[[D(Y,7,18),D(Y,7,26),'World Matchplay','ev'],[D(Y,10,5),D(Y,10,11),'World Grand Prix','ev'],[D(Y,11,8),D(Y,11,16),'Grand Slam','ev'],[D(Y,11,20),D(Y,11,23),'Players Champ.','ev']],
+
+pdcm:Y=>Y===2027?[[D(Y,6,10),D(Y,6,13),'World Cup','ev'],[D(Y,7,17),D(Y,7,25),'World Matchplay','ev'],[D(Y,9,27),D(Y,10,3),'World Grand Prix','ev'],[D(Y,10,26),D(Y,10,31),'European Ch.','ev'],[D(Y,11,6),D(Y,11,14),'Grand Slam','ev'],[D(Y,11,26),D(Y,11,28),'Players Champ.','ev']]:[[D(Y,7,18),D(Y,7,26),'World Matchplay','ev'],[D(Y,10,5),D(Y,10,11),'World Grand Prix','ev'],[D(Y,11,8),D(Y,11,16),'Grand Slam','ev'],[D(Y,11,20),D(Y,11,23),'Players Champ.','ev']],
 rnat:Y=>Y%2===0?[[D(Y,2,6),D(Y,3,13),'6 Nations','po'],[D(Y,7,4),D(Y,7,25),'Ch. des Nations','po'],[D(Y,11,7),D(Y,11,29),'Ch. des Nations · finales','po']]:Y===2027?[[D(Y,2,6),D(Y,3,13),'6 Nations','po'],[D(Y,10,1),D(Y,11,13),'Coupe du monde','po']]:[[D(Y,2,6),D(Y,3,13),'6 Nations','po'],[D(Y,7,3),D(Y,7,17),"Tests d'été",'ev'],[D(Y,11,6),D(Y,11,21),"Tests d'automne",'ev']],
 cc:Y=>[[D(Y,12,4),D(Y+1,1,17),'Poules','reg'],[D(Y+1,4,2),D(Y+1,5,22),'Phase finale','po']],chal:Y=>[[D(Y,12,4),D(Y+1,1,17),'Poules','reg'],[D(Y+1,4,2),D(Y+1,5,21),'Phase finale','po']],t14:Y=>[[D(Y,9,5),D(Y+1,6,5),'Saison régulière','reg'],[D(Y+1,6,11),D(Y+1,6,26),'Phase finale','po']],
 bs1000:Y=>[[D(Y,1,5),D(Y,1,10),'Malaisie','ev'],[D(Y,3,2),D(Y,3,7),'All England','ev'],[D(Y,6,1),D(Y,6,6),'Indonésie','ev'],[D(Y,9,14),D(Y,9,19),'Chine','ev']],bfin:Y=>[[D(Y,12,15),D(Y,12,19),'World Tour Finals','po']],bwt:Y=>[[D(Y,1,12),D(Y,11,29),'World Tour','reg']],
@@ -533,12 +534,13 @@ for(let di=-7;di<72;di++){
 }
 EV.sort((a,b)=>a.s-b.s||b.imp-a.imp);
 const LIVE=!!(REAL&&REAL.events&&REAL.events.length);
-const FRTV={l1:'Ligue 1+',pl:'Canal+',liga:'DAZN · Disney+',sa:'DAZN',bl:'beIN Sports',ldc:'Canal+',uel:'Canal+',uecl:'Canal+',nba:'beIN Sports · Prime Video',nfl:'beIN Sports',nhl:'Pas de diffuseur en France (NHL.tv)',f1:'Canal+',skiwc:'Eurosport (à confirmer)',skimdx:'Eurosport (à confirmer)',biawc:'L’Équipe (en clair) · Eurosport',biamdx:'L’Équipe (en clair) · Eurosport'};const COVERED=new Set();
+const FRTV={euro:'beIN Sports (clubs français et grosses affiches) · EuroLeague TV',t14:'Canal+',l1:'Ligue 1+',pl:'Canal+',liga:'DAZN · Disney+',sa:'DAZN',bl:'beIN Sports',ldc:'Canal+',uel:'Canal+',uecl:'Canal+',nba:'beIN Sports · Prime Video',nfl:'beIN Sports',nhl:'Pas de diffuseur en France (NHL.tv)',f1:'Canal+',skiwc:'Eurosport (à confirmer)',skimdx:'Eurosport (à confirmer)',biawc:'L’Équipe (en clair) · Eurosport',biamdx:'L’Équipe (en clair) · Eurosport'};const COVERED=new Set();
 if(LIVE){
   EV.length=0;TB.length=0;for(const k in RK)delete RK[k];for(const k in DR)delete DR[k];
   const GN=g=>/east/i.test(g)?'Est':/west/i.test(g)?'Ouest':/american/i.test(g)||/^afc/i.test(g)?'AFC':/national/i.test(g)||/^nfc/i.test(g)?'NFC':g;
   const ST=REAL.standings||{};
   if(ST.l1)ST.l1.groups.forEach(g=>g.rows.forEach(r=>FR.add(r.n)));
+  (REAL.frTeams||[]).forEach(n=>FR.add(n));REAL.events.filter(x=>x.c==='t14').forEach(x=>{FR.add(x.a);FR.add(x.b)});
   REAL.events.filter(x=>x.c==='l1').forEach(x=>{FR.add(x.a);FR.add(x.b)});
   const nmOf={l1:'Ligue 1',pl:'Premier League',liga:'Liga',sa:'Serie A',bl:'Bundesliga',ldc:'Ligue des champions',uel:'Ligue Europa',uecl:'Ligue Conférence'};
   const ZN={l1:[[1,3,'z1','Ligue des champions'],[4,4,'z1b','Barrage LDC'],[5,5,'z2','Ligue Europa'],[6,6,'z2b','Ligue Conférence'],[16,16,'z3b','Barrage'],[17,18,'z3','Relégation']],bl:[[1,4,'z1','Ligue des champions'],[5,5,'z2','Ligue Europa'],[6,6,'z2b','Ligue Conférence'],[16,16,'z3b','Barrage'],[17,18,'z3','Relégation']],ldc:[[1,8,'z1','Huitièmes directs'],[9,24,'z2','Barrages'],[25,36,'z3','Éliminés']]};ZN.uel=ZN.ldc;ZN.uecl=ZN.ldc;
@@ -549,6 +551,7 @@ if(LIVE){
     else st.groups.forEach((g,gi)=>{const cf=GN(g.name);
       if(st.kind==='nfl')put(cf.toLowerCase(),'nfl','NFL · '+cf,'nfl',g.rows.map(r=>({n:r.n,logo:r.logo,w:r.w??0,l:r.l??0,div:''})),upd+' · ESPN',[[1,1,'z1','N°1 : exempté du 1er tour'],[2,4,'z1b','Champion de division'],[5,7,'z2','Wild card']],'nfl',cf,{help:'Par conférence, 7 équipes vont en play-offs : les 4 champions de division (têtes de série 1 à 4, rangées par bilan, même si une autre équipe a un meilleur bilan) et les 3 meilleures équipes restantes, les wild cards (5 à 7). La n°1 saute le premier tour.'});
       else if(st.kind==='nhl')put('nhl-'+gi,'nhl','NHL · '+(cf==='Est'||cf==='Ouest'?'Conférence '+cf:cf),'nhl',g.rows.map(r=>({n:r.n,logo:r.logo,G:r.P??0,w:r.w??0,l:r.l??0,o:r.otl??0,pts:r.pts??0})),upd+' · ESPN',[],'nhl',cf);
+      else if(c==='euro')put('euro','basket','EuroLeague','wl',g.rows.map(r=>({n:r.n,logo:r.logo,w:r.w??0,l:r.l??0})),upd+' · EuroLeague',[[1,6,'z1','Play-offs'],[7,10,'z2','Play-in']],'euro');
       else put(c+'-'+gi,'basket','NBA · '+(cf==='Est'||cf==='Ouest'?'Conférence '+cf:cf),'wl',g.rows.map(r=>({n:r.n,logo:r.logo,w:r.w??0,l:r.l??0})),upd+' · ESPN',[[1,6,'z1','Play-offs'],[7,10,'z2','Play-in']],'nba',cf)});
   });
   if(REAL.f1&&REAL.f1.drivers&&REAL.f1.drivers.length){REAL.f1.drivers.forEach(d=>{if(d.nat==='French')FR.add(d.n)});put('f1','f1','Formule 1 · Pilotes '+(REAL.f1.season||''),'motor',REAL.f1.drivers.map(d=>({n:d.n,x:d.x,pts:d.pts})),upd+' · Jolpica');put('f1-t','f1','Formule 1 · Constructeurs '+(REAL.f1.season||''),'team',REAL.f1.teams.map(t=>({n:t.n,pts:t.pts})),upd+' · Jolpica')}
@@ -558,7 +561,7 @@ if(LIVE){
     if(x.a){e.a=x.a;e.b=x.b;e.rk=RKOF[x.c]||'';e.title=x.a+' – '+x.b;e.imp=e.rk?impOf(e.rk,e.a,e.b,x.c==='ldc'?2:1):1}else{e.title=x.title;e.imp=x.imp||1}
     e.approx=x.approx;e.fr=FR.has(e.a)||FR.has(e.b)||['f1','skiwc','skimdx','biawc','biamdx','cx'].includes(x.c);EV.push(e)});
   EV.sort((a,b)=>a.s-b.s||b.imp-a.imp);
-  const el=document.getElementById('src');if(el)el.textContent=upd+' · foot, NBA, NFL, NHL, F1, ski, biathlon et cyclo-cross';
+  const el=document.getElementById('src');if(el)el.textContent=upd+' · foot, basket, NFL, NHL, rugby, F1, fléchettes et sports d’hiver';
 }
 const ONG=(a,b)=>{const o=[];Object.keys(C).forEach(c=>{if(LIVE?COVERED.has(c):true)return;if(!SEA[c]||offS.has(C[c].s)||offC.has(c))return;segsIn(c,a,b).forEach(([f,t,l,k])=>{if(k!=='reg')o.push({c,f,t,l})})});return o.sort((x,y)=>x.f-y.f)};
 EV.forEach(e=>{e.auto=e.imp;e.key=e.c+'|'+e.s.getTime()+'|'+e.title});
@@ -677,6 +680,7 @@ const ytQ=e=>{const sp=e.sp,y=e.s.getFullYear(),comp=e.tn||C[e.c].n;let q;
   if(sp==='foot')q=e.a?`${e.a} ${e.b} résumé ${comp} ${e.s.toLocaleDateString('fr-FR',{month:'long'})} ${y}`:`${comp} résumé ${y}`;
   else if(['basket','nhl','nfl'].includes(sp)&&e.a)q=`${e.a} vs ${e.b} highlights ${e.c==='nfl'&&/Semaine \d+/.test(e.tag)?'week '+e.tag.match(/\d+/)[0]+' ':''}${y}`;
   else if(['f1','motogp','wrc'].includes(sp))q=`${comp} ${e.title} ${C[e.c].n} highlights ${y}`;
+  else if(sp==='darts')q=`${e.c==='pdcpl'?'Premier League Darts '+e.tn:'PDC World Darts Championship '+e.tag} highlights ${y}`;
   else if(e.c==='cx'||e.c==='cxo')q=`cyclo-cross ${e.tn} ${e.title} résumé ${y}`;
   else if(sp==='ski'||sp==='bia')q=`${e.title.replace(/ \(2 manches\)/,'')} ${e.tn} résumé ${y}`;
   else if(sp==='rugby'&&e.a)q=`${e.a} ${e.b} résumé ${comp} ${y}`;
