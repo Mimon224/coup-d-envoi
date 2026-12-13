@@ -49,7 +49,7 @@ export function parseBiathlon(t) {
 // ---------- Fléchettes : tableau ----------
 const RFR = { 'First round': '1er tour', 'Second round': '2e tour', 'Third round': '3e tour', 'Fourth round': '4e tour', 'Quarter-finals': 'Quarts', 'Semi-finals': 'Demies', 'Final': 'Finale' };
 export function parseDartsBracket(t) {
-  const blocks = [...t.matchAll(/\{\{#invoke:bracket\|(\d+)TeamBracket([\s\S]*?)\n\}\}/g)];
+  const blocks = [...t.matchAll(/\{\{(?:#invoke:bracket\|)?(?:\d+|[A-Za-z]*)TeamBracket[^\n]*([\s\S]*?)\n\}\}/g)].map(m => [m[0], null, m[1]]);
   const byRound = new Map();
   for (const b of blocks) {
     const body = b[2], p = {};

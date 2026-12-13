@@ -86,3 +86,16 @@ const darts = `{{#invoke:bracket|16TeamBracket
 }}
 `;
 console.log(JSON.stringify(parseDartsBracket(darts)));
+const fin = `{{8TeamBracket
+| RD1='''Quarter-finals'''<br>''(best of 9 sets)''<br>1 January
+| RD2='''Semi-finals'''<br>2 January
+| RD3='''Final'''<br>3 January
+| RD1-team1  = {{PDCFlag||avg=}}
+| RD1-score1 = 
+| RD1-team2  = {{PDCFlag||avg=}}
+| RD1-score2 = 
+| RD3-team1  = {{PDCFlag||avg=}}
+| RD3-team2  = {{PDCFlag||avg=}}
+}}
+`;
+console.log(JSON.stringify(parseDartsBracket(fin + darts).map(r=>r.label+':'+r.matches.length)));
