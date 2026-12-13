@@ -194,9 +194,18 @@ export function mapEuroStandings(xml, games) {
 }
 async function euroleague() {
   const y = new Date().getUTCMonth() >= 7 ? new Date().getUTCFullYear() : new Date().getUTCFullYear() - 1;
-  const j = await getJSON(EL_GAMES(y));
-  const all = mapEuroGames(j?.data);
   let xml = null; try { const r = await fetch(EL_STAND(y)); if (r.ok) xml = await r.text(); } catch {}
+  // Le flux ne renvoie qu'une partie de la saison par défaut : on essaie une grande limite, sinon équipe par équipe.
+  let raw = (await getJSON(EL_GAMES(y) + '?limit=1000', 1))?.data || [];
+  console.log(`  euro : ${raw.length} matchs avec limit=1000`);
+  if (raw.length < 300) {
+    const codes = [...new Set([...(xml || '').matchAll(/<code>([^<]+)<\/code>/g)].map(m => m[1]))];
+    const seen = new Map(raw.map(g => [g.identifier, g]));
+    for (const c of codes) { for (const g of (await getJSON(`${EL_GAMES(y)}?teamCode=${c}`))?.data || []) seen.set(g.identifier, g); await sleep(150); }
+    raw = [...seen.values()];
+    console.log(`  euro : ${raw.length} matchs après ${codes.length} équipes`);
+  }
+  const all = mapEuroGames(raw);
   return { events: all, standings: mapEuroStandings(xml, all) };
 }
 
