@@ -293,7 +293,10 @@ body{padding-bottom:env(safe-area-inset-bottom)}.wrap{padding-left:max(4vw,14px,
 .og b{color:#fff;font-weight:600}.og span{font-size:13px;color:#8899aa}
 .pod{font-weight:500;color:#e6c76a;white-space:nowrap}
 .rH{background:#2c3440;color:#9ab0c2}
-.sv{color:var(--gr);font-weight:700}.ev.i3 .sv,.card.i3 .sv{color:#fff}
+.sv{color:var(--gr);font-weight:700}
+.wlist{display:grid;gap:6px}.wli{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#1c2228;border:1px solid #2c3440;border-left:3px solid var(--c);border-radius:4px;padding:8px 10px}
+.wla{display:flex;gap:6px;align-items:center;flex:none}.wla .ghost{min-height:36px;padding:4px 10px;font-size:13px}
+@media(max-width:600px){.wli{flex-wrap:wrap}.wla{width:100%;justify-content:flex-end}}.ev.i3 .sv,.card.i3 .sv{color:#fff}
 .seenbox{border-top:1px solid #2c3440;padding-top:10px;display:grid;gap:8px}.sbh{font:600 12px Inter;text-transform:uppercase;letter-spacing:.1em;color:#8899aa}
 .stars{display:flex;gap:2px}.star{background:none;border:0;font-size:28px;line-height:1;color:#2c3440;padding:4px;min-width:40px;min-height:40px}.star.on{color:var(--gr)}
 #note,#impt{width:100%;background:#14181c;border:1px solid #2c3440;border-radius:4px;color:#e6edf3;font:16px Inter;padding:8px 10px;resize:vertical}
@@ -591,8 +594,8 @@ const store={get(k,d){try{const v=localStorage.getItem('cde:'+k);return v?JSON.p
 const offS=new Set(store.get('offS',[])),offC=new Set(store.get('offC',[]));
 let onlyImp=store.get('imp',false),onlyFR=store.get('fr',false),weekOff=0,monthOff=0,selDay=null,yOff=0,selSeg=null,rkId=store.get('rkId','l1');
 if(!TB.find(t=>t.id===rkId))rkId='l1';
-const OVR=store.get('ovr',{});let noSpoil=store.get('ns',false);const SEEN=store.get('seen',{});const REV=new Set(store.get('rev',[]));const hide=e=>noSpoil&&!REV.has(e.key);EV.forEach(e=>{if(OVR[e.key])e.imp=OVR[e.key]});let curEv=null;
-const save=()=>{store.set('offS',[...offS]);store.set('offC',[...offC]);store.set('imp',onlyImp);store.set('fr',onlyFR);store.set('rkId',rkId);store.set('ovr',OVR);store.set('ns',noSpoil);store.set('seen',SEEN);store.set('rev',[...REV].slice(-300))};
+const OVR=store.get('ovr',{});let noSpoil=store.get('ns',false);const SEEN=store.get('seen',{});const WL=store.get('wl',{});const REV=new Set(store.get('rev',[]));const hide=e=>noSpoil&&!REV.has(e.key);EV.forEach(e=>{if(OVR[e.key])e.imp=OVR[e.key]});let curEv=null;
+const save=()=>{store.set('offS',[...offS]);store.set('offC',[...offC]);store.set('imp',onlyImp);store.set('fr',onlyFR);store.set('rkId',rkId);store.set('ovr',OVR);store.set('ns',noSpoil);store.set('seen',SEEN);store.set('wl',WL);store.set('rev',[...REV].slice(-300))};
 const ok=e=>!offS.has(e.sp)&&!offC.has(e.c)&&(!onlyImp||e.imp>=2)&&(!onlyFR||e.fr);
 const hm=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
 const same=(a,b)=>a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();
@@ -614,8 +617,8 @@ const renderFilters=()=>{
   $('comps').innerHTML=Object.entries(S).map(([k,s])=>{const cs=Object.entries(C).filter(([,c])=>c.s===k);return cs.length>1?`<div><h3>${s.e} ${esc(s.n)}</h3><div class="chips">${cs.map(([ck,c])=>`<button class="chip sm" style="--c:${s.c}" data-c="${ck}" aria-pressed="${!offC.has(ck)&&!offS.has(k)}">${esc(c.n)}</button>`).join('')}</div></div>`:''}).join('');
   $('imp').setAttribute('aria-pressed',onlyImp);$('fr').setAttribute('aria-pressed',onlyFR);$('ns').setAttribute('aria-pressed',noSpoil);
 };
-const pill=(e,n)=>`<button class="ev i${e.imp}${isLive(e,n)?' live':isPast(e,n)?' past':''}" style="--c:${S[e.sp].c}" data-id="${e.id}"><span class="t">${hm(e.s)}</span><span class="ti">${SEEN[e.key]?`<span class="sv">${SEEN[e.key].m==='live'?'✓':'▶'}</span> `:''}${S[e.sp].e} ${TT(e)}</span><span class="cp">${where(e)}</span></button>`;
-const card=e=>{const n=new Date(),live=isLive(e,n),p=live?Math.min(100,(n-e.s)/(e.e-e.s)*100):0;return `<button class="card i${e.imp}" style="--c:${S[e.sp].c}" data-id="${e.id}"><div class="h"><span>${S[e.sp].e} ${where(e)}</span><span>${hm(e.s)} – ${hm(e.e)}</span></div><div class="ti">${SEEN[e.key]?`<span class="sv">${SEEN[e.key].m==='live'?'✓':'▶'}</span> `:''}${TT(e)}</div>${live?`<div class="bar"><i style="width:${p.toFixed(0)}%"></i></div>`:''}<div class="h"><span>${rel(e)}</span><span>${esc(LIVE?e.tv||'':C[e.c].tv)}</span></div></button>`};
+const pill=(e,n)=>`<button class="ev i${e.imp}${isLive(e,n)?' live':isPast(e,n)?' past':''}" style="--c:${S[e.sp].c}" data-id="${e.id}"><span class="t">${hm(e.s)}</span><span class="ti">${SEEN[e.key]?`<span class="sv">${SEEN[e.key].m==='live'?'✓':'▶'}</span> `:WL[e.key]?'<span class="wlb">🕒</span> ':''}${S[e.sp].e} ${TT(e)}</span><span class="cp">${where(e)}</span></button>`;
+const card=e=>{const n=new Date(),live=isLive(e,n),p=live?Math.min(100,(n-e.s)/(e.e-e.s)*100):0;return `<button class="card i${e.imp}" style="--c:${S[e.sp].c}" data-id="${e.id}"><div class="h"><span>${S[e.sp].e} ${where(e)}</span><span>${hm(e.s)} – ${hm(e.e)}</span></div><div class="ti">${SEEN[e.key]?`<span class="sv">${SEEN[e.key].m==='live'?'✓':'▶'}</span> `:WL[e.key]?'<span class="wlb">🕒</span> ':''}${TT(e)}</div>${live?`<div class="bar"><i style="width:${p.toFixed(0)}%"></i></div>`:''}<div class="h"><span>${rel(e)}</span><span>${esc(LIVE?e.tv||'':C[e.c].tv)}</span></div></button>`};
 const byImp=(a,b)=>b.imp-a.imp||a.s-b.s;
 const sec=(title,sub,list,emptyTxt,badge)=>`<section class="sec"><h2>${badge?'<span class="livebadge">LIVE</span>':''}${title} <small>${sub}</small></h2>${list.length?`<div class="grid">${list.map(card).join('')}</div>`:`<div class="empty">${emptyTxt}</div>`}</section>`;
 
@@ -623,7 +626,7 @@ const vNow=()=>{
   const n=new Date(),soon=new Date(n.getTime()+3*36e5),night=new Date(t0);night.setDate(night.getDate()+1);night.setHours(6,0,0,0);if(night<soon)night.setDate(night.getDate()+1);
   const vis=EV.filter(ok),live=vis.filter(e=>isLive(e,n)).sort(byImp),next=vis.filter(e=>e.s>n&&e.s<=soon).sort(byImp),later=vis.filter(e=>e.s>soon&&e.s<=night),big=vis.filter(e=>e.imp===3&&e.s>night&&e.s<n.getTime()+7*864e5);
   const og=ONG(t0,new Date(t0.getTime()+14*864e5)),ogh=og.length?`<section class="sec"><h2>Grands rendez-vous <small>en cours et dans les 2 semaines</small></h2><div class="ongo">${og.map(o=>`<div class="og" style="--c:${S[C[o.c].s].c}"><b>${S[C[o.c].s].e} ${esc(o.l)}</b><span>${o.l!==C[o.c].n?esc(C[o.c].n)+' · ':''}${o.f<=new Date()?'en cours, jusqu’au '+shortD(o.t):same(o.f,o.t)?'le '+shortD(o.f):'du '+shortD(o.f)+' au '+shortD(o.t)}</span></div>`).join('')}</div></section>`:'';
-  return (LIVE?'':'')+sec('En direct',live.length+' en cours',live,'Rien en direct avec tes filtres. Regarde ce qui arrive juste en dessous.',1)+sec('Ça commence bientôt','dans les 3 prochaines heures',next,'Rien dans les 3 prochaines heures.')+sec('Ce soir et cette nuit','jusqu’à 6 h',later,'Rien de prévu ce soir.')+sec('À ne pas manquer','les gros rendez-vous des 7 prochains jours',big,'Pas de gros rendez-vous cette semaine.')+ogh;
+  return wlList(true)+sec('En direct',live.length+' en cours',live,'Rien en direct avec tes filtres. Regarde ce qui arrive juste en dessous.',1)+sec('Ça commence bientôt','dans les 3 prochaines heures',next,'Rien dans les 3 prochaines heures.')+sec('Ce soir et cette nuit','jusqu’à 6 h',later,'Rien de prévu ce soir.')+sec('À ne pas manquer','les gros rendez-vous des 7 prochains jours',big,'Pas de gros rendez-vous cette semaine.')+ogh;
 };
 const vWeek=()=>{
   const n=new Date(),start=dayAt(weekOff*7),end=dayAt(weekOff*7+6);
@@ -692,8 +695,12 @@ const vTeam=()=>{if(!teamSel)return '<div class="empty">Touche une équipe dans 
   ${ranks?`<div class="rks">${ranks}</div>`:''}
   <section class="sec"><h2>Prochains matchs <small>${next.length?next.length+' au programme':''}</small></h2>${next.length?dayGroups(next):'<div class="empty">Aucun match prévu dans les 4 prochaines semaines.</div>'}</section>
   <section class="sec"><h2>Derniers résultats</h2>${past.length?`<div class="list">${past.map(e=>`<div class="rl">${res(e)}${pill(e,now)}</div>`).join('')}</div>`:'<div class="empty">Pas de résultat récent.</div>'}</section>`};
+const wlList=(onlyReady)=>{const n=new Date(),L=Object.values(WL).filter(x=>!onlyReady||x.s<=n.getTime()).sort((a,b)=>a.s-b.s);if(!L.length)return '';
+  return `<section class="sec"><h2>🕒 À regarder <small>${L.length} en attente</small></h2><div class="wlist">${L.map(x=>{const ev={...x,s:new Date(x.s)},ready=x.s<=n.getTime(),tl=x.a?esc(x.a)+' – '+esc(x.b):esc(x.title);
+    return `<div class="wli" style="--c:${S[x.sp]?S[x.sp].c:'#888'}"><div><div class="jt">${S[x.sp]?S[x.sp].e:''} ${tl}</div><div class="jm">${esc(x.tn||(C[x.c]?C[x.c].n:''))}${x.tag?' · '+esc(x.tag):''} · ${esc(longD(ev.s))}</div></div><div class="wla">${ready?`<a class="ghost yt" href="${esc(ytQ(ev))}" target="_blank" rel="noopener">▶ Résumé</a><button class="ghost" data-wlseen="${esc(x.k)}">✓ Vu</button>`:'<span class="note">pas encore joué</span>'}<button class="jx" data-wlx="${esc(x.k)}" aria-label="Retirer de la liste">✕</button></div></div>`}).join('')}</div></section>`};
 const vStats=()=>{const Lst=Object.values(SEEN).sort((a,b)=>b.s-a.s);
-  if(!Lst.length)return `<div class="empty" style="max-width:640px">Rien de coché pour l’instant. Ouvre la fiche d’un match commencé ou terminé et touche <b>📺 Vu en direct</b> ou <b>▶ Vu en résumé</b>. Tu pourras aussi le noter et écrire un mot. Tout s’affichera ici.</div>${backup()}`;
+  const wlh=wlList(false);
+  if(!Lst.length)return wlh+`<div class="empty" style="max-width:640px">Rien de coché pour l’instant. Ouvre la fiche d’un match commencé ou terminé et touche <b>📺 Vu en direct</b> ou <b>▶ Vu en résumé</b>. Tu pourras aussi le noter et écrire un mot. Tout s’affichera ici.</div>${backup()}`;
   const live=Lst.filter(x=>x.m==='live'),mins=live.reduce((t,x)=>t+(x.d||0),0)+(Lst.length-live.length)*15,rated=Lst.filter(x=>x.r),avg=rated.length?(rated.reduce((t,x)=>t+x.r,0)/rated.length).toFixed(1):'–';
   const count=f=>{const m={};Lst.forEach(x=>{for(const k of [].concat(f(x)))if(k)m[k]=(m[k]||0)+1});return Object.entries(m).sort((a,b)=>b[1]-a[1])};
   const bars=(rows,col,lab)=>{const mx=rows.length?rows[0][1]:1;return `<div class="bars">${rows.map(([k,n])=>`<div class="br"><span class="bl">${lab(k)}</span><span class="bt"><i style="width:${(n/mx*100).toFixed(1)}%;background:${col(k)}"></i></span><b>${n}</b></div>`).join('')}</div>`};
@@ -703,7 +710,7 @@ const vStats=()=>{const Lst=Object.values(SEEN).sort((a,b)=>b.s-a.s);
   const months={};Lst.forEach(x=>{const k=new Date(x.s).toLocaleDateString('fr-FR',{month:'long',year:'numeric'});(months[k]=months[k]||[]).push(x)});
   const row=x=>{const sc=x.sa!=null&&x.sa!==''?` <b class="scr">${esc(x.sa)}–${esc(x.sb)}</b>`:'';const tl=x.a?`${esc(x.a)}${sc} ${sc?'':'– '}${esc(x.b)}`:esc(x.title)+(x.pod?` <span class="pod">🥇 ${esc(x.pod)}</span>`:'');
     return `<div class="jr" style="--c:${S[x.sp]?S[x.sp].c:'#888'}"><span class="jd">${new Date(x.s).getDate()}</span><div><div class="jt">${x.m==='live'?'📺':'▶'} ${S[x.sp]?S[x.sp].e:''} ${tl}</div><div class="jm">${esc(x.tn||(C[x.c]?C[x.c].n:''))}${x.tag?' · '+esc(x.tag):''}${x.r?` · <span class="st">${'★'.repeat(x.r)}</span>`:''}</div>${x.n?`<div class="jn">« ${esc(x.n)} »</div>`:''}</div><button class="jx" data-unsee="${esc(x.k)}" aria-label="Retirer">✕</button></div>`};
-  return `<div class="nav"><h2>Ton journal de sport</h2></div><div class="kpi"><div><b>${Lst.length}</b><span>matchs et courses vus</span></div><div><b>${Math.round(mins/60)} h</b><span>devant l’écran (env.)</span></div><div><b>${Math.round(live.length/Lst.length*100)} %</b><span>en direct</span></div><div><b>${avg}</b><span>note moyenne</span></div></div>
+  return wlh+`<div class="nav"><h2>Ton journal de sport</h2></div><div class="kpi"><div><b>${Lst.length}</b><span>matchs et courses vus</span></div><div><b>${Math.round(mins/60)} h</b><span>devant l’écran (env.)</span></div><div><b>${Math.round(live.length/Lst.length*100)} %</b><span>en direct</span></div><div><b>${avg}</b><span>note moyenne</span></div></div>
   <div class="split"><span style="width:${live.length/Lst.length*100}%">📺 Direct ${live.length}</span><span>▶ Résumé ${Lst.length-live.length}</span></div>
   <section class="sec"><h2>Ton rythme <small>16 dernières semaines</small></h2><div class="heat">${hm}</div></section>
   <div class="cols"><section class="sec"><h2>Par sport</h2>${bars(sp,k=>S[k]?S[k].c:'#888',k=>S[k]?S[k].e+' '+esc(S[k].n):esc(k))}</section>
@@ -730,8 +737,9 @@ const ytQ=e=>{const sp=e.sp,y=e.s.getFullYear(),comp=e.tn||C[e.c].n;let q;
   else q=e.a?`${e.a} ${e.b} ${comp} highlights ${y}`:`${comp} ${e.title} highlights ${y}`;
   return 'https://www.youtube.com/results?search_query='+encodeURIComponent(q.replace(/\s+/g,' ').trim())};
 const snap=e=>({k:e.key,title:e.title,c:e.c,sp:e.sp,s:e.s.getTime(),d:Math.round((e.e-e.s)/60000),tn:e.tn||'',tag:e.tag||'',a:e.a||'',b:e.b||'',sa:e.sa??null,sb:e.sb??null,pod:e.podium&&e.podium[0]?e.podium[0].n:''});
-const seenBox=e=>{if(e.s>new Date())return `<div class="seenbox"><div class="sbh">Ton suivi</div><span class="note">Tu pourras le cocher une fois commencé.</span></div>`;const v=SEEN[e.key];
-  return `<div class="seenbox"><div class="sbh">Ton suivi</div><div class="imps">${[['live','📺 Vu en direct'],['replay','▶ Vu en résumé']].map(([m,l])=>`<button class="ip" data-seen="${m}" aria-pressed="${!!v&&v.m===m}">${l}</button>`).join('')}</div>${v?`<div class="stars" role="group" aria-label="Note">${[1,2,3,4,5].map(i=>`<button class="star${(v.r||0)>=i?' on':''}" data-rate="${i}" aria-label="${i} étoile${i>1?'s':''}">★</button>`).join('')}</div><textarea id="note" rows="2" placeholder="Un mot sur ce match…">${esc(v.n||'')}</textarea>`:''}</div>`};
+const wlBtn=e=>SEEN[e.key]?'':`<button class="ip" data-wl="1" aria-pressed="${!!WL[e.key]}">🕒 ${WL[e.key]?'Dans ta liste':'À regarder'}</button>`;
+const seenBox=e=>{if(e.s>new Date())return `<div class="seenbox"><div class="sbh">Ton suivi</div><div class="imps">${wlBtn(e)}</div><span class="note">Tu pourras le cocher comme vu une fois commencé.</span></div>`;const v=SEEN[e.key];
+  return `<div class="seenbox"><div class="sbh">Ton suivi</div><div class="imps">${[['live','📺 Vu en direct'],['replay','▶ Vu en résumé']].map(([m,l])=>`<button class="ip" data-seen="${m}" aria-pressed="${!!v&&v.m===m}">${l}</button>`).join('')}${wlBtn(e)}</div>${v?`<div class="stars" role="group" aria-label="Note">${[1,2,3,4,5].map(i=>`<button class="star${(v.r||0)>=i?' on':''}" data-rate="${i}" aria-label="${i} étoile${i>1?'s':''}">★</button>`).join('')}</div><textarea id="note" rows="2" placeholder="Un mot sur ce match…">${esc(v.n||'')}</textarea>`:''}</div>`};
 const close=()=>$('ov').classList.remove('open');
 
 document.addEventListener('click',ev=>{
@@ -741,7 +749,10 @@ document.addEventListener('click',ev=>{
   else if(b.id==='imp')onlyImp=!onlyImp;
   else if(b.id==='fr')onlyFR=!onlyFR;
   else if(b.id==='ns')noSpoil=!noSpoil;
-  else if(b.dataset.seen){const e=curEv,m=b.dataset.seen,v=SEEN[e.key];if(v&&v.m===m)delete SEEN[e.key];else SEEN[e.key]={...(v||{}),...snap(e),m,t:v&&v.t||Date.now()};save();render();open(e);return}
+  else if(b.dataset.seen){const e=curEv,m=b.dataset.seen,v=SEEN[e.key];if(v&&v.m===m)delete SEEN[e.key];else{SEEN[e.key]={...(v||{}),...snap(e),m,t:v&&v.t||Date.now()};delete WL[e.key]}save();render();open(e);return}
+  else if(b.dataset.wl){const e=curEv;if(WL[e.key])delete WL[e.key];else WL[e.key]={...snap(e),t:Date.now()};save();render();open(e);return}
+  else if(b.dataset.wlseen){const k=b.dataset.wlseen;if(WL[k]){SEEN[k]={...WL[k],m:'replay',t:Date.now()};delete WL[k];save();render()}return}
+  else if(b.dataset.wlx){delete WL[b.dataset.wlx];save();render();return}
   else if(b.dataset.rate){const v=SEEN[curEv.key];if(v){const r=+b.dataset.rate;v.r=v.r===r?0:r;save();open(curEv)}return}
   else if(b.dataset.unsee){delete SEEN[b.dataset.unsee];save();render();return}
   else if(b.id==='exp'){try{navigator.clipboard.writeText(JSON.stringify(SEEN)).then(()=>{$('bkmsg').textContent='Copié ✓'},()=>{$('bkmsg').textContent='Copie refusée : sélectionne le texte ci-dessous.';$('impt').value=JSON.stringify(SEEN)})}catch(err){$('impt').value=JSON.stringify(SEEN)}return}
