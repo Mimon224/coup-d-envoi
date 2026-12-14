@@ -48,7 +48,7 @@ header{background:var(--band);color:#eef1f5;padding-top:18px}
 </style>
 <header><div class="wrap">
   <div class="top"><h1>Coup d'envoi</h1><div class="clock" id="clock"></div></div>
-  <nav class="tabs" aria-label="Vues"><a href="#maintenant" data-v="maintenant"><span class="dot"></span>Maintenant</a><a href="#semaine" data-v="semaine">Semaine</a><a href="#mois" data-v="mois">Mois</a><a href="#saisons" data-v="saisons">Saisons</a><a href="#classements" data-v="classements">Classements</a></nav>
+  <nav class="tabs" aria-label="Vues"><a href="#maintenant" data-v="maintenant"><span class="dot"></span>Maintenant</a><a href="#semaine" data-v="semaine">Semaine</a><a href="#mois" data-v="mois">Mois</a><a href="#saisons" data-v="saisons">Saisons</a><a href="#classements" data-v="classements">Classements</a><a href="#stats" data-v="stats">Stats</a></nav>
 </div></header>
 
 <style>
@@ -293,6 +293,20 @@ body{padding-bottom:env(safe-area-inset-bottom)}.wrap{padding-left:max(4vw,14px,
 .og b{color:#fff;font-weight:600}.og span{font-size:13px;color:#8899aa}
 .pod{font-weight:500;color:#e6c76a;white-space:nowrap}
 .rH{background:#2c3440;color:#9ab0c2}
+.sv{color:var(--gr);font-weight:700}.ev.i3 .sv,.card.i3 .sv{color:#fff}
+.seenbox{border-top:1px solid #2c3440;padding-top:10px;display:grid;gap:8px}.sbh{font:600 12px Inter;text-transform:uppercase;letter-spacing:.1em;color:#8899aa}
+.stars{display:flex;gap:2px}.star{background:none;border:0;font-size:28px;line-height:1;color:#2c3440;padding:4px;min-width:40px;min-height:40px}.star.on{color:var(--gr)}
+#note,#impt{width:100%;background:#14181c;border:1px solid #2c3440;border-radius:4px;color:#e6edf3;font:16px Inter;padding:8px 10px;resize:vertical}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:12px}.kpi div{background:#1c2228;border:1px solid #2c3440;border-radius:4px;padding:12px 14px;display:grid}
+.kpi b{font:700 clamp(26px,4vw,34px) Inter;color:#fff;letter-spacing:-.02em}.kpi span{font-size:13px;color:#8899aa}
+.split{display:flex;height:28px;border-radius:4px;overflow:hidden;margin-bottom:24px;font-size:12.5px;font-weight:600}.split span{display:flex;align-items:center;padding:0 10px;white-space:nowrap;background:#2c3440;color:#bccad6;flex:1}.split span:first-child{background:var(--gr);color:#0b1f12;flex:none;min-width:max-content}
+.heat{display:flex;gap:3px;overflow-x:auto}.hw{display:grid;grid-template-rows:repeat(7,14px);gap:3px}.heat i{width:14px;height:14px;border-radius:3px;background:#1c2228}.heat .h1{background:#0f5132}.heat .h2{background:#0a8a4a}.heat .h3{background:#00b84a}.heat .h4{background:var(--gr)}.heat .fut{opacity:.3}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:0 28px}
+.bars{display:grid;gap:6px}.br{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 2.2em;gap:8px;align-items:center;font-size:14px}.bl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#bccad6}.bt{height:10px;background:#1c2228;border-radius:3px;overflow:hidden}.bt i{display:block;height:100%}.br b{text-align:right;color:#fff}
+.jr{display:grid;grid-template-columns:2.4em minmax(0,1fr) auto;gap:10px;align-items:start;padding:9px 0;border-bottom:1px solid #252d36}
+.jd{font:700 20px Inter;color:#fff;text-align:center;border-left:3px solid var(--c);padding-left:4px}.jt{color:#e6edf3;font-weight:500}.jm{font-size:13px;color:#8899aa}.jn{font-family:'Source Serif 4',Georgia,serif;font-style:italic;color:#bccad6;margin-top:2px}
+.jx{background:none;border:0;color:#6b7b8c;font-size:16px;min-width:36px;min-height:36px}.jx:hover{color:#e5484d}
+.bk{margin-top:20px;max-width:640px;background:#1c2228;border:1px solid #2c3440;border-radius:4px;padding:10px 14px}.bk summary{cursor:pointer;color:#9ab0c2;font-weight:600}.bk textarea{margin-top:8px}
 .dg{font:600 12px Inter;text-transform:uppercase;letter-spacing:.1em;color:#8899aa;margin:14px 0 6px}
 .tm{all:unset;cursor:pointer;color:#fff;font-weight:500}.tm:hover{color:var(--gr);text-decoration:underline}.tm:focus-visible{outline:2px solid var(--gr)}
 .team{display:flex;gap:16px;align-items:center;margin:6px 0 16px}.team h2{font-size:clamp(28px,4vw,40px);color:#fff}
@@ -577,8 +591,8 @@ const store={get(k,d){try{const v=localStorage.getItem('cde:'+k);return v?JSON.p
 const offS=new Set(store.get('offS',[])),offC=new Set(store.get('offC',[]));
 let onlyImp=store.get('imp',false),onlyFR=store.get('fr',false),weekOff=0,monthOff=0,selDay=null,yOff=0,selSeg=null,rkId=store.get('rkId','l1');
 if(!TB.find(t=>t.id===rkId))rkId='l1';
-const OVR=store.get('ovr',{});let noSpoil=store.get('ns',false);const REV=new Set(store.get('rev',[]));const hide=e=>noSpoil&&!REV.has(e.key);EV.forEach(e=>{if(OVR[e.key])e.imp=OVR[e.key]});let curEv=null;
-const save=()=>{store.set('offS',[...offS]);store.set('offC',[...offC]);store.set('imp',onlyImp);store.set('fr',onlyFR);store.set('rkId',rkId);store.set('ovr',OVR);store.set('ns',noSpoil);store.set('rev',[...REV].slice(-300))};
+const OVR=store.get('ovr',{});let noSpoil=store.get('ns',false);const SEEN=store.get('seen',{});const REV=new Set(store.get('rev',[]));const hide=e=>noSpoil&&!REV.has(e.key);EV.forEach(e=>{if(OVR[e.key])e.imp=OVR[e.key]});let curEv=null;
+const save=()=>{store.set('offS',[...offS]);store.set('offC',[...offC]);store.set('imp',onlyImp);store.set('fr',onlyFR);store.set('rkId',rkId);store.set('ovr',OVR);store.set('ns',noSpoil);store.set('seen',SEEN);store.set('rev',[...REV].slice(-300))};
 const ok=e=>!offS.has(e.sp)&&!offC.has(e.c)&&(!onlyImp||e.imp>=2)&&(!onlyFR||e.fr);
 const hm=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
 const same=(a,b)=>a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();
@@ -600,8 +614,8 @@ const renderFilters=()=>{
   $('comps').innerHTML=Object.entries(S).map(([k,s])=>{const cs=Object.entries(C).filter(([,c])=>c.s===k);return cs.length>1?`<div><h3>${s.e} ${esc(s.n)}</h3><div class="chips">${cs.map(([ck,c])=>`<button class="chip sm" style="--c:${s.c}" data-c="${ck}" aria-pressed="${!offC.has(ck)&&!offS.has(k)}">${esc(c.n)}</button>`).join('')}</div></div>`:''}).join('');
   $('imp').setAttribute('aria-pressed',onlyImp);$('fr').setAttribute('aria-pressed',onlyFR);$('ns').setAttribute('aria-pressed',noSpoil);
 };
-const pill=(e,n)=>`<button class="ev i${e.imp}${isLive(e,n)?' live':isPast(e,n)?' past':''}" style="--c:${S[e.sp].c}" data-id="${e.id}"><span class="t">${hm(e.s)}</span><span class="ti">${S[e.sp].e} ${TT(e)}</span><span class="cp">${where(e)}</span></button>`;
-const card=e=>{const n=new Date(),live=isLive(e,n),p=live?Math.min(100,(n-e.s)/(e.e-e.s)*100):0;return `<button class="card i${e.imp}" style="--c:${S[e.sp].c}" data-id="${e.id}"><div class="h"><span>${S[e.sp].e} ${where(e)}</span><span>${hm(e.s)} – ${hm(e.e)}</span></div><div class="ti">${TT(e)}</div>${live?`<div class="bar"><i style="width:${p.toFixed(0)}%"></i></div>`:''}<div class="h"><span>${rel(e)}</span><span>${esc(LIVE?e.tv||'':C[e.c].tv)}</span></div></button>`};
+const pill=(e,n)=>`<button class="ev i${e.imp}${isLive(e,n)?' live':isPast(e,n)?' past':''}" style="--c:${S[e.sp].c}" data-id="${e.id}"><span class="t">${hm(e.s)}</span><span class="ti">${SEEN[e.key]?`<span class="sv">${SEEN[e.key].m==='live'?'✓':'▶'}</span> `:''}${S[e.sp].e} ${TT(e)}</span><span class="cp">${where(e)}</span></button>`;
+const card=e=>{const n=new Date(),live=isLive(e,n),p=live?Math.min(100,(n-e.s)/(e.e-e.s)*100):0;return `<button class="card i${e.imp}" style="--c:${S[e.sp].c}" data-id="${e.id}"><div class="h"><span>${S[e.sp].e} ${where(e)}</span><span>${hm(e.s)} – ${hm(e.e)}</span></div><div class="ti">${SEEN[e.key]?`<span class="sv">${SEEN[e.key].m==='live'?'✓':'▶'}</span> `:''}${TT(e)}</div>${live?`<div class="bar"><i style="width:${p.toFixed(0)}%"></i></div>`:''}<div class="h"><span>${rel(e)}</span><span>${esc(LIVE?e.tv||'':C[e.c].tv)}</span></div></button>`};
 const byImp=(a,b)=>b.imp-a.imp||a.s-b.s;
 const sec=(title,sub,list,emptyTxt,badge)=>`<section class="sec"><h2>${badge?'<span class="livebadge">LIVE</span>':''}${title} <small>${sub}</small></h2>${list.length?`<div class="grid">${list.map(card).join('')}</div>`:`<div class="empty">${emptyTxt}</div>`}</section>`;
 
@@ -678,13 +692,32 @@ const vTeam=()=>{if(!teamSel)return '<div class="empty">Touche une équipe dans 
   ${ranks?`<div class="rks">${ranks}</div>`:''}
   <section class="sec"><h2>Prochains matchs <small>${next.length?next.length+' au programme':''}</small></h2>${next.length?dayGroups(next):'<div class="empty">Aucun match prévu dans les 4 prochaines semaines.</div>'}</section>
   <section class="sec"><h2>Derniers résultats</h2>${past.length?`<div class="list">${past.map(e=>`<div class="rl">${res(e)}${pill(e,now)}</div>`).join('')}</div>`:'<div class="empty">Pas de résultat récent.</div>'}</section>`};
-const VIEWS=['maintenant','semaine','mois','saisons','classements','equipe'];
+const vStats=()=>{const Lst=Object.values(SEEN).sort((a,b)=>b.s-a.s);
+  if(!Lst.length)return `<div class="empty" style="max-width:640px">Rien de coché pour l’instant. Ouvre la fiche d’un match commencé ou terminé et touche <b>📺 Vu en direct</b> ou <b>▶ Vu en résumé</b>. Tu pourras aussi le noter et écrire un mot. Tout s’affichera ici.</div>${backup()}`;
+  const live=Lst.filter(x=>x.m==='live'),mins=live.reduce((t,x)=>t+(x.d||0),0)+(Lst.length-live.length)*15,rated=Lst.filter(x=>x.r),avg=rated.length?(rated.reduce((t,x)=>t+x.r,0)/rated.length).toFixed(1):'–';
+  const count=f=>{const m={};Lst.forEach(x=>{for(const k of [].concat(f(x)))if(k)m[k]=(m[k]||0)+1});return Object.entries(m).sort((a,b)=>b[1]-a[1])};
+  const bars=(rows,col,lab)=>{const mx=rows.length?rows[0][1]:1;return `<div class="bars">${rows.map(([k,n])=>`<div class="br"><span class="bl">${lab(k)}</span><span class="bt"><i style="width:${(n/mx*100).toFixed(1)}%;background:${col(k)}"></i></span><b>${n}</b></div>`).join('')}</div>`};
+  const sp=count(x=>x.sp),cp=count(x=>x.c).slice(0,8),tm=count(x=>[x.a,x.b]).slice(0,8);
+  const days={};Lst.forEach(x=>{const d=new Date(x.s);d.setHours(0,0,0,0);days[d.getTime()]=(days[d.getTime()]||0)+1});
+  const start=new Date(t0);start.setDate(start.getDate()-((start.getDay()+6)%7)-7*15);let hm='';for(let w=0;w<16;w++){hm+='<div class="hw">';for(let d=0;d<7;d++){const x=new Date(start);x.setDate(start.getDate()+w*7+d);const n=days[x.getTime()]||0;hm+=`<i class="h${Math.min(n,4)}${x>t0?' fut':''}" title="${esc(longD(x))} : ${n}"></i>`}hm+='</div>'}
+  const months={};Lst.forEach(x=>{const k=new Date(x.s).toLocaleDateString('fr-FR',{month:'long',year:'numeric'});(months[k]=months[k]||[]).push(x)});
+  const row=x=>{const sc=x.sa!=null&&x.sa!==''?` <b class="scr">${esc(x.sa)}–${esc(x.sb)}</b>`:'';const tl=x.a?`${esc(x.a)}${sc} ${sc?'':'– '}${esc(x.b)}`:esc(x.title)+(x.pod?` <span class="pod">🥇 ${esc(x.pod)}</span>`:'');
+    return `<div class="jr" style="--c:${S[x.sp]?S[x.sp].c:'#888'}"><span class="jd">${new Date(x.s).getDate()}</span><div><div class="jt">${x.m==='live'?'📺':'▶'} ${S[x.sp]?S[x.sp].e:''} ${tl}</div><div class="jm">${esc(x.tn||(C[x.c]?C[x.c].n:''))}${x.tag?' · '+esc(x.tag):''}${x.r?` · <span class="st">${'★'.repeat(x.r)}</span>`:''}</div>${x.n?`<div class="jn">« ${esc(x.n)} »</div>`:''}</div><button class="jx" data-unsee="${esc(x.k)}" aria-label="Retirer">✕</button></div>`};
+  return `<div class="nav"><h2>Ton journal de sport</h2></div><div class="kpi"><div><b>${Lst.length}</b><span>matchs et courses vus</span></div><div><b>${Math.round(mins/60)} h</b><span>devant l’écran (env.)</span></div><div><b>${Math.round(live.length/Lst.length*100)} %</b><span>en direct</span></div><div><b>${avg}</b><span>note moyenne</span></div></div>
+  <div class="split"><span style="width:${live.length/Lst.length*100}%">📺 Direct ${live.length}</span><span>▶ Résumé ${Lst.length-live.length}</span></div>
+  <section class="sec"><h2>Ton rythme <small>16 dernières semaines</small></h2><div class="heat">${hm}</div></section>
+  <div class="cols"><section class="sec"><h2>Par sport</h2>${bars(sp,k=>S[k]?S[k].c:'#888',k=>S[k]?S[k].e+' '+esc(S[k].n):esc(k))}</section>
+  <section class="sec"><h2>Compétitions</h2>${bars(cp,k=>S[C[k]?.s]?S[C[k].s].c:'#888',k=>esc(C[k]?C[k].n:k))}</section>
+  ${tm.length?`<section class="sec"><h2>Équipes les plus suivies</h2>${bars(tm,()=>'#40bcf4',k=>esc(k))}</section>`:''}</div>
+  <section class="sec"><h2>Journal</h2>${Object.entries(months).map(([m,xs])=>`<h4 class="dg">${esc(cap(m))}</h4>${xs.map(row).join('')}`).join('')}</section>${backup()}`};
+const backup=()=>`<details class="bk"><summary>Sauvegarde de tes données</summary><p class="note">Tes « vus » restent sur ce téléphone. Copie-les de temps en temps pour ne rien perdre, et colle-les ici pour les restaurer.</p><div class="acts"><button class="ghost" id="exp">Copier mes données</button></div><textarea id="impt" rows="3" placeholder="Colle ici une sauvegarde…"></textarea><div class="acts"><button class="ghost" id="impb">Restaurer</button><span class="note" id="bkmsg"></span></div></details>`;
+const VIEWS=['maintenant','semaine','mois','saisons','classements','equipe','stats'];
 const view=()=>{const h=location.hash.slice(1);return VIEWS.includes(h)?h:'maintenant'};
-const render=()=>{if(view()!=='classements')drawPeek=false;const v=view();document.querySelectorAll('.tabs a').forEach(a=>a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));$('view').innerHTML=v==='semaine'?vWeek():v==='mois'?vMonth():v==='saisons'?vSeasons():v==='classements'?vRank():v==='equipe'?vTeam():vNow();
+const render=()=>{if(view()!=='classements')drawPeek=false;const v=view();document.querySelectorAll('.tabs a').forEach(a=>a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));$('view').innerHTML=v==='semaine'?vWeek():v==='mois'?vMonth():v==='saisons'?vSeasons():v==='classements'?vRank():v==='equipe'?vTeam():v==='stats'?vStats():vNow();
   const n=new Date();$('clock').innerHTML=`<b>${hm(n)}</b>${longD(n)}`};
 const open=e=>{curEv=e;const s=S[e.sp],n=new Date(),se=seasonOf(e.c,e.s),tb=tblFor(e),pa=e.rk&&pos(e.rk,e.a),pb=e.rk&&pos(e.rk,e.b);$('panel').style.setProperty('--c',s.c);
   const aff=pa&&pb?`<dt>Affiche</dt><dd>${SOLO.has(e.rk)?`n°${pa} mondial contre n°${pb}`:`${ord(pa)} contre ${ord(pb)}`}${Math.abs(pa-pb)<=1&&Math.max(pa,pb)<=4?' · <span style="color:var(--live)">choc au sommet</span>':''}</dd>`:'';
-  $('panel').innerHTML=`<div class="ph"><div class="k">${s.e} ${esc(s.n)} · ${esc(C[e.c].n)}${e.tn?' · '+esc(e.tn):''}</div><h2 id="pt">${TT(e)}</h2></div><div class="pb"><dl class="kv"><dt>Quand</dt><dd>${longD(e.s)}, ${hm(e.s)} – ${hm(e.e)}${e.approx?' <span class="note">(horaire indicatif)</span>':''}</dd><dt>Statut</dt><dd${isLive(e,n)?' style="color:var(--live)"':''}>${rel(e)}</dd>${e.tag?`<dt>Étape</dt><dd>${esc(e.tag)}</dd>`:''}${hide(e)&&(e.podium&&e.podium.length||e.sa!=null&&e.st&&e.st!=='pre')?`<dt>Résultat</dt><dd><button class="ghost" data-reveal="1">👁 Afficher le résultat</button></dd>`:''}${e.podium&&e.podium.length&&!hide(e)?`<dt>Podium</dt><dd>${e.podium.map((p,i)=>`${['🥇','🥈','🥉'][i]} ${esc(p.n)}${p.nat==='FRA'?' 🇫🇷':` <span class="note">${esc(p.nat)}</span>`}`).join('<br>')}</dd>`:''}${aff}${se?`<dt>Avancement</dt><dd>${se.n} · ${Math.round(se.p*100)} %<div class="prog"><i style="width:${(se.p*100).toFixed(1)}%"></i></div><span class="note">du ${shortD(se.a)} au ${shortD(new Date(se.b-864e5))}</span></dd>`:''}<dt>À suivre sur</dt><dd>${LIVE?esc(e.tv||'Non communiqué'):esc(C[e.c].tv)+' <span class="note">(fictif)</span>'}</dd><dt>Importance</dt><dd><div class="imps" role="group" aria-label="Importance">${[[1,'Courant'],[2,'Gros match'],[3,'★ À ne pas manquer']].map(([v,l])=>`<button class="ip" data-setimp="${v}" aria-pressed="${e.imp===v}">${l}</button>`).join('')}</div><span class="note">${OVR[e.key]?`Réglé par toi · <button class="lnk" data-setimp="0">revenir à l’automatique (${['','courant','gros match','à ne pas manquer'][e.auto]})</button>`:'Calculé automatiquement, touche pour changer'}</span></dd></dl><div class="acts">${e.a&&e.rk&&!SOLO.has(e.rk)?[e.a,e.b].map(x=>`<button class="ghost" data-team="${esc(x)}" data-tsp="${e.sp}">Fiche ${esc(x)}</button>`).join(''):''}${isPast(e,n)?`<a class="ghost yt" href="${esc(ytQ(e))}" target="_blank" rel="noopener">▶ Voir le résumé</a>`:''}${tb?`<button class="ghost" data-gork="${tb}">${e.draw?'Voir le tableau':'Voir le classement'}</button>`:''}<button class="ghost" data-hide="${e.c}">Masquer ${esc(C[e.c].n)}</button><button class="ghost" id="close">Fermer</button></div></div>`;
+  $('panel').innerHTML=`<div class="ph"><div class="k">${s.e} ${esc(s.n)} · ${esc(C[e.c].n)}${e.tn?' · '+esc(e.tn):''}</div><h2 id="pt">${TT(e)}</h2></div><div class="pb"><dl class="kv"><dt>Quand</dt><dd>${longD(e.s)}, ${hm(e.s)} – ${hm(e.e)}${e.approx?' <span class="note">(horaire indicatif)</span>':''}</dd><dt>Statut</dt><dd${isLive(e,n)?' style="color:var(--live)"':''}>${rel(e)}</dd>${e.tag?`<dt>Étape</dt><dd>${esc(e.tag)}</dd>`:''}${hide(e)&&(e.podium&&e.podium.length||e.sa!=null&&e.st&&e.st!=='pre')?`<dt>Résultat</dt><dd><button class="ghost" data-reveal="1">👁 Afficher le résultat</button></dd>`:''}${e.podium&&e.podium.length&&!hide(e)?`<dt>Podium</dt><dd>${e.podium.map((p,i)=>`${['🥇','🥈','🥉'][i]} ${esc(p.n)}${p.nat==='FRA'?' 🇫🇷':` <span class="note">${esc(p.nat)}</span>`}`).join('<br>')}</dd>`:''}${aff}${se?`<dt>Avancement</dt><dd>${se.n} · ${Math.round(se.p*100)} %<div class="prog"><i style="width:${(se.p*100).toFixed(1)}%"></i></div><span class="note">du ${shortD(se.a)} au ${shortD(new Date(se.b-864e5))}</span></dd>`:''}<dt>À suivre sur</dt><dd>${LIVE?esc(e.tv||'Non communiqué'):esc(C[e.c].tv)+' <span class="note">(fictif)</span>'}</dd><dt>Importance</dt><dd><div class="imps" role="group" aria-label="Importance">${[[1,'Courant'],[2,'Gros match'],[3,'★ À ne pas manquer']].map(([v,l])=>`<button class="ip" data-setimp="${v}" aria-pressed="${e.imp===v}">${l}</button>`).join('')}</div><span class="note">${OVR[e.key]?`Réglé par toi · <button class="lnk" data-setimp="0">revenir à l’automatique (${['','courant','gros match','à ne pas manquer'][e.auto]})</button>`:'Calculé automatiquement, touche pour changer'}</span></dd></dl>${seenBox(e)}<div class="acts">${e.a&&e.rk&&!SOLO.has(e.rk)?[e.a,e.b].map(x=>`<button class="ghost" data-team="${esc(x)}" data-tsp="${e.sp}">Fiche ${esc(x)}</button>`).join(''):''}${isPast(e,n)?`<a class="ghost yt" href="${esc(ytQ(e))}" target="_blank" rel="noopener">▶ Voir le résumé</a>`:''}${tb?`<button class="ghost" data-gork="${tb}">${e.draw?'Voir le tableau':'Voir le classement'}</button>`:''}<button class="ghost" data-hide="${e.c}">Masquer ${esc(C[e.c].n)}</button><button class="ghost" id="close">Fermer</button></div></div>`;
   $('ov').classList.add('open');$('close').focus()};
 const ytQ=e=>{const sp=e.sp,y=e.s.getFullYear(),comp=e.tn||C[e.c].n;let q;
   if(sp==='foot')q=e.a?`${e.a} ${e.b} résumé ${comp} ${e.s.toLocaleDateString('fr-FR',{month:'long'})} ${y}`:`${comp} résumé ${y}`;
@@ -696,6 +729,9 @@ const ytQ=e=>{const sp=e.sp,y=e.s.getFullYear(),comp=e.tn||C[e.c].n;let q;
   else if(sp==='rugby'&&e.a)q=`${e.a} ${e.b} résumé ${comp} ${y}`;
   else q=e.a?`${e.a} ${e.b} ${comp} highlights ${y}`:`${comp} ${e.title} highlights ${y}`;
   return 'https://www.youtube.com/results?search_query='+encodeURIComponent(q.replace(/\s+/g,' ').trim())};
+const snap=e=>({k:e.key,title:e.title,c:e.c,sp:e.sp,s:e.s.getTime(),d:Math.round((e.e-e.s)/60000),tn:e.tn||'',tag:e.tag||'',a:e.a||'',b:e.b||'',sa:e.sa??null,sb:e.sb??null,pod:e.podium&&e.podium[0]?e.podium[0].n:''});
+const seenBox=e=>{if(e.s>new Date())return `<div class="seenbox"><div class="sbh">Ton suivi</div><span class="note">Tu pourras le cocher une fois commencé.</span></div>`;const v=SEEN[e.key];
+  return `<div class="seenbox"><div class="sbh">Ton suivi</div><div class="imps">${[['live','📺 Vu en direct'],['replay','▶ Vu en résumé']].map(([m,l])=>`<button class="ip" data-seen="${m}" aria-pressed="${!!v&&v.m===m}">${l}</button>`).join('')}</div>${v?`<div class="stars" role="group" aria-label="Note">${[1,2,3,4,5].map(i=>`<button class="star${(v.r||0)>=i?' on':''}" data-rate="${i}" aria-label="${i} étoile${i>1?'s':''}">★</button>`).join('')}</div><textarea id="note" rows="2" placeholder="Un mot sur ce match…">${esc(v.n||'')}</textarea>`:''}</div>`};
 const close=()=>$('ov').classList.remove('open');
 
 document.addEventListener('click',ev=>{
@@ -705,6 +741,11 @@ document.addEventListener('click',ev=>{
   else if(b.id==='imp')onlyImp=!onlyImp;
   else if(b.id==='fr')onlyFR=!onlyFR;
   else if(b.id==='ns')noSpoil=!noSpoil;
+  else if(b.dataset.seen){const e=curEv,m=b.dataset.seen,v=SEEN[e.key];if(v&&v.m===m)delete SEEN[e.key];else SEEN[e.key]={...(v||{}),...snap(e),m,t:v&&v.t||Date.now()};save();render();open(e);return}
+  else if(b.dataset.rate){const v=SEEN[curEv.key];if(v){const r=+b.dataset.rate;v.r=v.r===r?0:r;save();open(curEv)}return}
+  else if(b.dataset.unsee){delete SEEN[b.dataset.unsee];save();render();return}
+  else if(b.id==='exp'){try{navigator.clipboard.writeText(JSON.stringify(SEEN)).then(()=>{$('bkmsg').textContent='Copié ✓'},()=>{$('bkmsg').textContent='Copie refusée : sélectionne le texte ci-dessous.';$('impt').value=JSON.stringify(SEEN)})}catch(err){$('impt').value=JSON.stringify(SEEN)}return}
+  else if(b.id==='impb'){try{const o=JSON.parse($('impt').value);let n=0;for(const k in o)if(o[k]&&o[k].k){SEEN[k]=o[k];n++}save();render();setTimeout(()=>{const m=$('bkmsg');if(m)m.textContent=n+' entrées restaurées ✓'},0)}catch(err){$('bkmsg').textContent='Sauvegarde illisible.'}return}
   else if(b.dataset.reveal){REV.add(curEv.key);save();render();open(curEv);return}
   else if(b.dataset.showdraw){drawPeek=true;render();return}
   else if(b.id==='all'){offS.clear();offC.clear()}
@@ -728,6 +769,7 @@ document.addEventListener('click',ev=>{
   save();renderFilters();render();
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+document.addEventListener('input',ev=>{if(ev.target.id==='note'&&curEv&&SEEN[curEv.key]){SEEN[curEv.key].n=ev.target.value.slice(0,500);save()}});
 addEventListener('hashchange',render);
 const tick=setInterval(()=>{if(!$('ov').classList.contains('open')&&view()==='maintenant')render()},60000);
 renderFilters();render();
