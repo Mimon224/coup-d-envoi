@@ -725,7 +725,7 @@ const ytQ=e=>{const sp=e.sp,y=e.s.getFullYear(),comp=e.tn||C[e.c].n;let q;
   else if(['f1','motogp','wrc'].includes(sp))q=`${comp} ${e.title} ${C[e.c].n} highlights ${y}`;
   else if(sp==='darts')q=`${e.c==='pdcpl'?'Premier League Darts '+e.tn:'PDC World Darts Championship '+e.tag} highlights ${y}`;
   else if(e.c==='cx'||e.c==='cxo')q=`cyclo-cross ${e.tn} ${e.title} résumé ${y}`;
-  else if(sp==='ski'||sp==='bia')q=`${e.title.replace(/ \(2 manches\)/,'')} ${e.tn} résumé ${y}`;
+  else if(sp==='ski'||sp==='bia')q=`${sp==='bia'?'biathlon':'ski alpin'} ${e.title.replace(/ \(2 manches\)/,'').replace('messieurs','hommes').replace('dames','femmes')} ${(e.tn||'').replace('Mondiaux · ','championnats du monde ')} ${y} résumé`;
   else if(sp==='rugby'&&e.a)q=`${e.a} ${e.b} résumé ${comp} ${y}`;
   else q=e.a?`${e.a} ${e.b} ${comp} highlights ${y}`:`${comp} ${e.title} highlights ${y}`;
   return 'https://www.youtube.com/results?search_query='+encodeURIComponent(q.replace(/\s+/g,' ').trim())};
