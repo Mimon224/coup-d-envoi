@@ -33,8 +33,8 @@ export const SOURCES = [
   { c: 'euroq', path: 'soccer/uefa.euroq', dur: 115, kind: 'foot', noStandings: true },
   { c: 'ami', path: 'soccer/fifa.friendly', dur: 115, kind: 'foot', noStandings: true },
   // Rugby : matchs seulement (le classement ESPN n'est pas à jour)
-  { c: 't14', path: 'rugby/270559', dur: 110, kind: 'rug', noStandings: true },
-  { c: 'cc', path: 'rugby/271937', dur: 110, kind: 'rug', noStandings: true },
+  { c: 't14', path: 'rugby/270559', dur: 110, kind: 'rug', noStandings: true, noCal: true },
+  { c: 'cc', path: 'rugby/271937', dur: 110, kind: 'rug', noStandings: true, noCal: true },
 ];
 
 const PAST_DAYS = 3, NEXT_DAYS = 28;
@@ -98,7 +98,7 @@ async function espnEvents(src) {
   const first = await getJSON(`${ESPN}${src.path}/scoreboard`, 2);
   const cal = first?.leagues?.[0]?.calendar;
   const end = new Date(start.getTime() + (PAST_DAYS + NEXT_DAYS) * 864e5);
-  if (Array.isArray(cal) && cal.length && typeof cal[0] === 'string') {
+  if (!src.noCal && Array.isArray(cal) && cal.length && typeof cal[0] === 'string') {
     const days = [...new Set(cal.map(d => ymd(new Date(d))))].filter(d => d >= ymd(start) && d <= ymd(end));
     for (const d of days) { const j = await getJSON(`${ESPN}${src.path}/scoreboard?dates=${d}`); for (const ev of j?.events || []) { const m = mapEspnEvent(ev, src); if (m && !seen.has(m.id)) { seen.add(m.id); out.push(m); } } await sleep(120); }
     return out;
