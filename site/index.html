@@ -610,7 +610,9 @@ let onlyImp=store.get('imp',false),onlyFR=store.get('fr',false),weekOff=0,monthO
 if(!TB.find(t=>t.id===rkId))rkId='l1';
 const OVR=store.get('ovr',{});let noSpoil=store.get('ns',false);const SEEN=store.get('seen',{});const WL=store.get('wl',{});const REV=new Set(store.get('rev',[]));const hide=e=>noSpoil&&!REV.has(e.key);EV.forEach(e=>{if(OVR[e.key])e.imp=OVR[e.key]});let curEv=null;
 const save=()=>{store.set('offS',[...offS]);store.set('offC',[...offC]);store.set('imp',onlyImp);store.set('fr',onlyFR);store.set('rkId',rkId);store.set('fav',[...FAV]);store.set('ovr',OVR);store.set('ns',noSpoil);store.set('seen',SEEN);store.set('wl',WL);store.set('rev',[...REV].slice(-300))};
-const FAV=new Set(store.get('fav',[]));const isFav=e=>!!e.a&&(FAV.has(e.a)||FAV.has(e.b));
+const fk=(sp,n)=>sp+'|'+n;
+const FAV=new Set(store.get('fav',[]).map(x=>{if(x.includes('|'))return x;const t=TB.find(t=>t.sp==='foot'&&(t.rows||[]).some(r=>r.n===x))||TB.find(t=>(t.rows||[]).some(r=>r.n===x));const e=EV.find(e=>e.a===x||e.b===x);return fk(t?t.sp:e?e.sp:'foot',x)}));
+const isFav=e=>!!e.a&&(FAV.has(fk(e.sp,e.a))||FAV.has(fk(e.sp,e.b)));
 const ok=e=>isFav(e)||(!offS.has(e.sp)&&!offC.has(e.c)&&(!onlyImp||e.imp>=2)&&(!onlyFR||e.fr));
 const hm=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
 const same=(a,b)=>a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();
@@ -631,7 +633,7 @@ const renderFilters=()=>{
   $('sports').innerHTML=Object.entries(S).map(([k,s])=>`<button class="chip" style="--c:${s.c}" data-s="${k}" aria-pressed="${!offS.has(k)}">${s.e} ${esc(s.n)}</button>`).join('');
   $('comps').innerHTML=Object.entries(S).map(([k,s])=>{const cs=Object.entries(C).filter(([,c])=>c.s===k);return cs.length>1?`<div><h3>${s.e} ${esc(s.n)}</h3><div class="chips">${cs.map(([ck,c])=>`<button class="chip sm" style="--c:${s.c}" data-c="${ck}" aria-pressed="${!offC.has(ck)&&!offS.has(k)}">${esc(c.n)}</button>`).join('')}</div></div>`:''}).join('');
   const nOn=Object.keys(S).filter(k=>!offS.has(k)).length;$('fbtn').textContent=`⚙︎ Mes sports · ${nOn}/${Object.keys(S).length}`;
-  $('favs').innerHTML=FAV.size?`<h3 class="fvh">⭐ Équipes favorites</h3><div class="chips">${[...FAV].map(n=>`<button class="chip sm fv" data-unfav="${esc(n)}">${esc(n)} ✕</button>`).join('')}</div>`:'<p class="note">Astuce : ouvre la page d’une équipe et touche ☆ pour la suivre partout.</p>';
+  $('favs').innerHTML=FAV.size?`<h3 class="fvh">⭐ Équipes favorites</h3><div class="chips">${[...FAV].map(k=>{const[sp,n]=[k.slice(0,k.indexOf('|')),k.slice(k.indexOf('|')+1)];return `<button class="chip sm fv" data-unfav="${esc(k)}">${S[sp]?S[sp].e:''} ${esc(n)} ✕</button>`}).join('')}</div>`:'<p class="note">Astuce : ouvre la page d’une équipe et touche ☆ pour la suivre partout.</p>';
   $('imp').setAttribute('aria-pressed',onlyImp);$('fr').setAttribute('aria-pressed',onlyFR);$('ns').setAttribute('aria-pressed',noSpoil);
 };
 const pill=(e,n)=>`<button class="ev i${e.imp}${isLive(e,n)?' live':isPast(e,n)?' past':''}" style="--c:${S[e.sp].c}" data-id="${e.id}"><span class="t">${hm(e.s)}</span><span class="ti">${SEEN[e.key]?`<span class="sv">${SEEN[e.key].m==='live'?'✓':'▶'}</span> `:WL[e.key]?'<span class="wlb">🕒</span> ':''}${isFav(e)?'<span class="fvb">⭐</span>':''}${S[e.sp].e} ${TT(e)}</span><span class="cp">${where(e)}</span></button>`;
@@ -705,12 +707,12 @@ const vRank=()=>{
 };
 const TEAMK=new Set(['foot','wl','nhl','nfl','rug']);
 let teamSel=store.get('team',null);
-const teamLogo=n=>{for(const t of TB)for(const r of t.rows||[])if(r.n===n&&r.logo)return r.logo;const e=EV.find(e=>(e.a===n&&e.la)||(e.b===n&&e.lb));return e?(e.a===n?e.la:e.lb):''};
-const vTeam=()=>{if(!teamSel)return '<div class="empty">Touche une équipe dans un classement pour ouvrir sa page.</div>';const n=teamSel.n,sp=S[teamSel.sp]||S.foot,now=new Date(),lg=teamLogo(n);
+const teamLogo=(n,sp)=>{for(const t of TB)if(t.sp===sp)for(const r of t.rows||[])if(r.n===n&&r.logo)return r.logo;const e=EV.find(e=>e.sp===sp&&((e.a===n&&e.la)||(e.b===n&&e.lb)));return e?(e.a===n?e.la:e.lb):''};
+const vTeam=()=>{if(!teamSel)return '<div class="empty">Touche une équipe dans un classement pour ouvrir sa page.</div>';const n=teamSel.n,sp=S[teamSel.sp]||S.foot,now=new Date(),lg=teamLogo(n,teamSel.sp);
   const ranks=TB.filter(t=>t.sp===teamSel.sp&&(t.rows||[]).some(r=>r.n===n)).map(t=>{const i=t.rows.findIndex(r=>r.n===n),r=t.rows[i],p=i+1;const det=t.kind==='foot'?`${r.pts} pts · ${r.w}V ${r.d}N ${r.l}D`:t.kind==='nhl'?`${r.pts} pts · ${r.w}-${r.l}-${r.o}`:t.kind==='rug'?`${r.pts} pts`:`${r.w}-${r.l}`;return `<button class="rkc" data-gork="${t.id}"><b>${ord(p)}</b><span>${esc(t.n)}</span><small>${esc(det)}</small></button>`}).join('');
-  const mine=EV.filter(e=>e.a===n||e.b===n),next=mine.filter(e=>!isPast(e,now)),past=mine.filter(e=>isPast(e,now)).reverse().slice(0,8);
+  const mine=EV.filter(e=>e.sp===teamSel.sp&&(e.a===n||e.b===n)),next=mine.filter(e=>!isPast(e,now)),past=mine.filter(e=>isPast(e,now)).reverse().slice(0,8);
   const res=e=>{if(e.sa==null||e.st!=='post')return '';if(hide(e))return '<span class="res rH">?</span>';const m=+(e.a===n?e.sa:e.sb),o=+(e.a===n?e.sb:e.sa),k=m>o?'V':m<o?'D':'N';return `<span class="res r${k}">${k}</span>`};
-  return `<div class="nav"><button class="ghost" data-back="1">‹ Retour</button></div><div class="team" style="--c:${sp.c}">${lg?`<img class="tlg" src="${esc(lg)}" alt="">`:`<span class="tem">${sp.e}</span>`}<div><h2>${esc(n)}${flag(n,'')}</h2><span class="note">${sp.e} ${esc(sp.n)}</span></div><button class="ghost favbtn" data-fav="${esc(n)}" aria-pressed="${FAV.has(n)}">${FAV.has(n)?'⭐ Favorite':'☆ Suivre'}</button></div>
+  return `<div class="nav"><button class="ghost" data-back="1">‹ Retour</button></div><div class="team" style="--c:${sp.c}">${lg?`<img class="tlg" src="${esc(lg)}" alt="">`:`<span class="tem">${sp.e}</span>`}<div><h2>${esc(n)}${flag(n,'')}</h2><span class="note">${sp.e} ${esc(sp.n)}</span></div><button class="ghost favbtn" data-fav="${esc(n)}" aria-pressed="${FAV.has(fk(teamSel.sp,n))}">${FAV.has(fk(teamSel.sp,n))?'⭐ Favorite':'☆ Suivre'}</button></div>
   ${ranks?`<div class="rks">${ranks}</div>`:''}
   <section class="sec"><h2>Prochains matchs <small>${next.length?next.length+' au programme':''}</small></h2>${next.length?dayGroups(next):'<div class="empty">Aucun match prévu dans les 4 prochaines semaines.</div>'}</section>
   <section class="sec"><h2>Derniers résultats</h2>${past.length?`<div class="list">${past.map(e=>`<div class="rl">${res(e)}${pill(e,now)}</div>`).join('')}</div>`:'<div class="empty">Pas de résultat récent.</div>'}</section>`};
@@ -795,7 +797,7 @@ document.addEventListener('click',ev=>{
   else if(b.id==='none')Object.keys(S).forEach(k=>offS.add(k));
   else if(b.id==='fbtn'){const p=$('fpanel');p.hidden=!p.hidden;b.setAttribute('aria-expanded',!p.hidden);return}
   else if(b.dataset.ag){agMode=b.dataset.ag;store.set('ag',agMode);render();return}
-  else if(b.dataset.fav){const n=b.dataset.fav;FAV.has(n)?FAV.delete(n):FAV.add(n);save();renderFilters();render();return}
+  else if(b.dataset.fav){const n=fk(teamSel.sp,b.dataset.fav);FAV.has(n)?FAV.delete(n):FAV.add(n);save();renderFilters();render();return}
   else if(b.dataset.unfav){FAV.delete(b.dataset.unfav);save();renderFilters();render();return}
   else if(b.id==='fine'){const o=$('comps').classList.toggle('open');b.setAttribute('aria-expanded',o);b.textContent='Compétitions '+(o?'▴':'▾');return}
   else if(b.dataset.nav)weekOff=b.dataset.nav==='0'?0:weekOff+ +b.dataset.nav;
