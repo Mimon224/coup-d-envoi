@@ -23,6 +23,15 @@ export const SOURCES = [
   { c: 'nba', path: 'basketball/nba', dur: 150, kind: 'wl' },
   { c: 'nfl', path: 'football/nfl', dur: 200, kind: 'nfl' },
   { c: 'nhl', path: 'hockey/nhl', dur: 150, kind: 'nhl' },
+  // Coupes intercontinentales et continentales, sélections
+  { c: 'fic', path: 'soccer/fifa.intercontinental_cup', dur: 115, kind: 'foot', noStandings: true },
+  { c: 'lib', path: 'soccer/conmebol.libertadores', dur: 115, kind: 'foot', noStandings: true },
+  { c: 'ccc', path: 'soccer/concacaf.champions', dur: 115, kind: 'foot', noStandings: true },
+  { c: 'acl', path: 'soccer/afc.champions', dur: 115, kind: 'foot', noStandings: true },
+  { c: 'cafcl', path: 'soccer/caf.champions', dur: 115, kind: 'foot', noStandings: true },
+  { c: 'unl', path: 'soccer/uefa.nations', dur: 115, kind: 'foot', noStandings: true },
+  { c: 'euroq', path: 'soccer/uefa.euroq', dur: 115, kind: 'foot', noStandings: true },
+  { c: 'ami', path: 'soccer/fifa.friendly', dur: 115, kind: 'foot', noStandings: true },
   // Rugby : matchs seulement (le classement ESPN n'est pas à jour)
   { c: 't14', path: 'rugby/270559', dur: 110, kind: 'rug', noStandings: true },
   { c: 'cc', path: 'rugby/271937', dur: 110, kind: 'rug', noStandings: true },
@@ -85,6 +94,15 @@ async function espnEvents(src) {
   const out = [];
   const start = new Date(Date.now() - PAST_DAYS * 864e5);
   const seen = new Set();
+  // Calendrier de la compétition : si ESPN donne la liste des jours de match, on ne demande que ceux-là
+  const first = await getJSON(`${ESPN}${src.path}/scoreboard`, 2);
+  const cal = first?.leagues?.[0]?.calendar;
+  const end = new Date(start.getTime() + (PAST_DAYS + NEXT_DAYS) * 864e5);
+  if (Array.isArray(cal) && cal.length && typeof cal[0] === 'string') {
+    const days = [...new Set(cal.map(d => ymd(new Date(d))))].filter(d => d >= ymd(start) && d <= ymd(end));
+    for (const d of days) { const j = await getJSON(`${ESPN}${src.path}/scoreboard?dates=${d}`); for (const ev of j?.events || []) { const m = mapEspnEvent(ev, src); if (m && !seen.has(m.id)) { seen.add(m.id); out.push(m); } } await sleep(120); }
+    return out;
+  }
   const keep = j => { for (const ev of j?.events || []) { const m = mapEspnEvent(ev, src); if (m && !seen.has(m.id)) { seen.add(m.id); out.push(m); } } };
   for (let k = 0; k < Math.ceil((PAST_DAYS + NEXT_DAYS) / 7); k++) {
     const a = new Date(start.getTime() + k * 7 * 864e5), b = new Date(a.getTime() + 6 * 864e5);
