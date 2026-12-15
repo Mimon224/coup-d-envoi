@@ -73,9 +73,32 @@ export function parseDartsBracket(t) {
   return order.filter(l => byRound.has(l)).map(l => ({ label: l, matches: byRound.get(l) }));
 }
 
+// ---------- Cyclo-cross : Coupe du monde UCI (podiums + classement) ----------
+export function parseCX(t) {
+  const out = { results: [], standings: {} };
+  for (const [sec, g] of [['Elite Women', 'F'], ['Elite Men', 'H']]) {
+    const s = sectionOf(t, sec, 3); if (!s) continue;
+    for (const row of sectionOf(s, 'Race results', 4).split(/\n\|-/).slice(1)) {
+      const dm = row.match(/(\d{1,2}) (January|February|March|April|May|June|July|August|September|October|November|December)/);
+      const pod = [...row.matchAll(/\{\{flagathlete\|\[\[([^\]|]+)(?:\|([^\]]+))?\]\]\|([A-Z]{3})\}\}/g)].slice(0, 3).map(m => ({ n: (m[2] || m[1]).trim(), nat: m[3] }));
+      if (!dm || !pod.length) continue;
+      const mo = MONTHS[dm[2]], y = mo >= 8 ? 2026 : 2027;
+      out.results.push({ g, d: `${y}-${String(mo).padStart(2, '0')}-${dm[1].padStart(2, '0')}`, podium: pod });
+    }
+    const rows = [];
+    for (const row of sectionOf(s, 'World Cup Standings', 4).split(/\n\|-/).slice(1)) {
+      const rk = row.match(/^\|[^\n]*\|\s*(\d+)\s*$/m), rider = row.split('\n').find(l => /flag ?icon/i.test(l) && /\[\[/.test(l)), tot = row.match(/^!\s*(\d+)/m);
+      if (rk && rider && tot) rows.push({ rank: +rk[1], n: linkText(rider), nat: flagOf(rider), pts: +tot[1] });
+    }
+    if (rows.length) out.standings[g] = { rows, after: `après ${out.results.filter(r => r.g === g).length} manches sur 12` };
+  }
+  return out;
+}
+
 export async function wikiResults() {
-  const res = { biathlon: null, darts: null };
+  const res = { biathlon: null, darts: null, cx: null };
   try { const t = await wikitext('2026–27_Biathlon_World_Cup'); if (t) res.biathlon = parseBiathlon(t); } catch (e) { console.warn('wiki biathlon :', e.message); }
   try { const t = await wikitext('2027_PDC_World_Darts_Championship'); if (t) res.darts = parseDartsBracket(t); } catch (e) { console.warn('wiki fléchettes :', e.message); }
+  try { const t = await wikitext('2026–27_UCI_Cyclo-cross_World_Cup'); if (t) res.cx = parseCX(t); } catch (e) { console.warn('wiki cyclo-cross :', e.message); }
   return res;
 }

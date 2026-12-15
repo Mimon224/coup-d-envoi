@@ -15,7 +15,7 @@ globalThis.localStorage = { getItem: () => null, setItem() {} };
 globalThis.fetch = async () => ({ ok: true, json: async () => data });
 try { eval(code); } catch (e) { errs.push('init: ' + e.message); }
 await new Promise(r => setTimeout(r, 50));
-for (const v of ['maintenant', 'semaine', 'mois', 'saisons', 'classements']) {
+for (const v of ['maintenant', 'agenda', 'semaine', 'saisons', 'classements', 'moi']) {
   try { location.hash = '#' + v; hc(); const t = els.view.innerHTML; console.log(v.padEnd(12), t.length, 'car.,', (t.match(/data-id=/g) || []).length, 'matchs affichés'); } catch (e) { errs.push(v + ': ' + e.message); }
 }
 try { location.hash = '#semaine'; hc(); const ids = [...els.view.innerHTML.matchAll(/data-id="(\d+)"/g)].map(x => x[1]).slice(0, 60); for (const id of ids) clk({ target: { closest: () => ({ dataset: { id } }) } }); console.log('fiches ouvertes :', ids.length); } catch (e) { errs.push('fiche: ' + e.message); }

@@ -99,3 +99,32 @@ const fin = `{{8TeamBracket
 }}
 `;
 console.log(JSON.stringify(parseDartsBracket(fin + darts).map(r=>r.label+':'+r.matches.length)));
+import { parseCX } from '../scripts/wiki.mjs';
+const cx = `===Elite Women===
+====Race results====
+{| class="wikitable"
+!Date
+|-
+| 29 November|| {{flagicon|CZE}} [[Cyklokros Tábor|Tábor]]
+| 
+| {{flagathlete|[[Sara Casasola]]|ITA}} || {{flagathlete|[[Marie Schreiber]]|LUX}} || {{flagathlete|[[Zoe Bäckstedt]]|GBR}}
+|  
+|}
+
+====World Cup Standings====
+{| class ="wikitable"
+! Pos.
+|-
+| bgcolor="#FFFFFF" | 1
+| align="left" bgcolor="#FFFFFF" | {{flag icon|ITA}} [[Sara Casasola]]
+| bgcolor="#DFFFDF" | 11
+! 95
+|-
+| bgcolor="#FFFFFF" | 2
+| align="left" bgcolor="#FFFFFF" | {{flag icon|LUX}} [[Marie Schreiber]]
+| bgcolor="#FFFFFF" | {{Abbr|DNS|Did not start}}
+! 70
+|}
+===Elite Men===
+`;
+console.log(JSON.stringify(parseCX(cx)));

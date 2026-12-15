@@ -48,7 +48,7 @@ header{background:var(--band);color:#eef1f5;padding-top:18px}
 </style>
 <header><div class="wrap">
   <div class="top"><h1>Coup d'envoi</h1><div class="clock" id="clock"></div></div>
-  <nav class="tabs" aria-label="Vues"><a href="#maintenant" data-v="maintenant"><span class="dot"></span>Maintenant</a><a href="#semaine" data-v="semaine">Semaine</a><a href="#mois" data-v="mois">Mois</a><a href="#saisons" data-v="saisons">Saisons</a><a href="#classements" data-v="classements">Classements</a><a href="#stats" data-v="stats">Stats</a></nav>
+  <nav class="tabs" aria-label="Vues"><a href="#maintenant" data-v="maintenant"><span class="dot"></span>Maintenant</a><a href="#agenda" data-v="agenda">Agenda</a><a href="#classements" data-v="classements">Classements</a><a href="#moi" data-v="moi">Moi</a></nav>
 </div></header>
 
 <style>
@@ -66,17 +66,20 @@ header{background:var(--band);color:#eef1f5;padding-top:18px}
 .note{font-size:13px;color:var(--mute)}
 </style>
 <section class="wrap filters" aria-label="Filtres">
-  <div class="chips" id="sports"></div>
-  <div class="row2">
-    <button class="ghost" id="imp" aria-pressed="false">★ Les gros matchs seulement</button>
-    <button class="ghost" id="fine" aria-expanded="false">Compétitions ▾</button>
-    <button class="ghost" id="all">Tout</button>
-    <button class="ghost" id="none">Rien</button>
-    <button class="ghost" id="fr" aria-pressed="false">🇫🇷 Avec un Français</button>
+  <div class="row2 qbar">
+    <button class="ghost" id="fbtn" aria-expanded="false">⚙︎ Mes sports</button>
+    <button class="ghost" id="imp" aria-pressed="false">★ Gros matchs</button>
+    <button class="ghost" id="fr" aria-pressed="false">🇫🇷 Français</button>
     <button class="ghost" id="ns" aria-pressed="false">🙈 No spoil</button>
+  </div>
+  <div class="fpanel" id="fpanel" hidden>
+    <p class="note">Choisis ce que tu suis : le reste disparaît de l'agenda, des classements et de la frise. Tes équipes favorites restent toujours visibles.</p>
+    <div class="chips" id="sports"></div>
+    <div class="comps open" id="comps"></div>
+    <div class="row2"><button class="ghost" id="all">Tout cocher</button><button class="ghost" id="none">Tout décocher</button></div>
+    <div id="favs"></div>
     <span class="note" id="src">Données fictives pour tester l'interface</span>
   </div>
-  <div class="comps" id="comps"></div>
 </section>
 
 <style>
@@ -228,7 +231,7 @@ body{padding-bottom:env(safe-area-inset-bottom)}.wrap{padding-left:max(4vw,14px,
 .tabs a:hover{color:#fff}.tabs a[aria-current=page]{background:none;color:#fff;border-bottom-color:var(--gr)}
 .tabs a .dot{background:var(--live)}
 .filters{border-bottom:1px solid #2c3440;padding:14px max(4vw,14px) 8px}
-@media(max-width:600px){#sports,.row2,.hs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:calc(-1*max(4vw,14px));padding-inline:max(4vw,14px)}#sports .chip,.row2>*,.hs>*{flex:none}.row2 .note{white-space:nowrap}}
+@media(max-width:600px){.qbar,.hs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:calc(-1*max(4vw,14px));padding-inline:max(4vw,14px)}.qbar>*,.hs>*{flex:none}.row2 .note{white-space:nowrap}}
 .chip{border:1px solid color-mix(in srgb,var(--c) 55%,#2c3440);background:color-mix(in srgb,var(--c) 18%,#1c2228);color:#e6edf3;font-weight:500;font-size:14px}
 .chip[aria-pressed=false]{background:transparent;border-color:#2c3440;color:#6b7b8c;opacity:1}
 .ghost{background:#1c2228;border:1px solid #2c3440;color:#9ab0c2;border-radius:4px;font-weight:500}
@@ -294,6 +297,11 @@ body{padding-bottom:env(safe-area-inset-bottom)}.wrap{padding-left:max(4vw,14px,
 .pod{font-weight:500;color:#e6c76a;white-space:nowrap}
 .rH{background:#2c3440;color:#9ab0c2}
 .sv{color:var(--gr);font-weight:700}
+.qbar{margin-top:0}.fpanel{margin-top:12px;padding:12px;background:#1c2228;border:1px solid #2c3440;border-radius:6px;display:grid;gap:10px}.fpanel[hidden]{display:none}
+.fvh{font-size:17px;color:#fff;margin:6px 0}.fv{--c:#e6c76a}.fvb{margin-right:3px}
+.favbtn{margin-left:auto}.team{flex-wrap:wrap}
+.seg3{display:flex;gap:6px;margin:4px 0 14px}
+@media(max-width:600px){.tabs a{letter-spacing:.05em;padding:10px 9px 9px}}.seg3 .ip{flex:1;max-width:160px}
 .wlist{display:grid;gap:6px}.wli{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#1c2228;border:1px solid #2c3440;border-left:3px solid var(--c);border-radius:4px;padding:8px 10px}
 .wla{display:flex;gap:6px;align-items:center;flex:none}.wla .ghost{min-height:36px;padding:4px 10px;font-size:13px}
 @media(max-width:600px){.wli{flex-wrap:wrap}.wla{width:100%;justify-content:flex-end}}.ev.i3 .sv,.card.i3 .sv{color:#fff}
@@ -441,7 +449,7 @@ const pos=(k,n)=>RK[k]&&RK[k][n]&&RK[k][n].pos;
 const ord=p=>p===1?'1er':p+'e';
 const rkTxt=(k,n)=>{const p=pos(k,n),cf=p&&RK[k][n].conf;return p?(SOLO.has(k)?'n°'+p:ord(p)+(cf?' '+cf:'')):''};
 const TBL_OF={chal:'chal',rnat:'rnc',uel:'uel',uecl:'uecl',l1:'l1',pl:'pl',liga:'liga',sa:'sa',bl:'bl',ldc:'ldc',euro:'euro',nhl:'nhl-e',nfl:'afc',nba:'nba-e',t14:'t14',cc:'cc',f1:'f1',motogp:'motogp',wrc:'wrc',gt:'uci',mon:'uci',wt:'uci',cx:'uci',pdcw:'pdc',pdcpl:'pdc',pdcm:'pdc'};
-const tblFor=e=>{if((e.c==='biawc'||e.c==='biamdx')&&TB.find(t=>t.id==='bia-h'))return /dames/.test(e.title)?'bia-f':'bia-h';if(e.draw)return e.draw;if(e.rk==='nfl'&&RK.nfl&&RK.nfl[e.a])return RK.nfl[e.a].conf.toLowerCase();if(e.rk&&TB.find(t=>t.id===e.rk))return e.rk;if(e.rk&&RK[e.rk]&&e.a){const cf=RK[e.rk][e.a]&&RK[e.rk][e.a].conf;const t=TB.find(t=>RK[e.rk]&&t.n.includes(cf)&&t.sp===e.sp);if(t)return t.id}return TBL_OF[e.c]||null};
+const tblFor=e=>{if(e.c==='cx'&&TB.find(t=>t.id==='cx-h'))return /dames/.test(e.title)?'cx-f':'cx-h';if((e.c==='biawc'||e.c==='biamdx')&&TB.find(t=>t.id==='bia-h'))return /dames/.test(e.title)?'bia-f':'bia-h';if(e.draw)return e.draw;if(e.rk==='nfl'&&RK.nfl&&RK.nfl[e.a])return RK.nfl[e.a].conf.toLowerCase();if(e.rk&&TB.find(t=>t.id===e.rk))return e.rk;if(e.rk&&RK[e.rk]&&e.a){const cf=RK[e.rk][e.a]&&RK[e.rk][e.a].conf;const t=TB.find(t=>RK[e.rk]&&t.n.includes(cf)&&t.sp===e.sp);if(t)return t.id}return TBL_OF[e.c]||null};
 
 /* Saisons : dates approximatives. X = saisons à cheval sur deux années */
 const X=new Set(['l1','pl','liga','sa','bl','ldc','uel','uecl','nba','euro','nfl','nhl','acl','cafcl','cx','cxo','pdcw','cc','chal','t14','skiwc','biawc']);
@@ -468,7 +476,7 @@ pdcw:Y=>[[D(Y,12,11),D(Y+1,1,3),'Ally Pally','po']],pdcpl:Y=>[[D(Y,2,4),D(Y,5,27
 pdcm:Y=>Y===2027?[[D(Y,6,10),D(Y,6,13),'World Cup','ev'],[D(Y,7,17),D(Y,7,25),'World Matchplay','ev'],[D(Y,9,27),D(Y,10,3),'World Grand Prix','ev'],[D(Y,10,26),D(Y,10,31),'European Ch.','ev'],[D(Y,11,6),D(Y,11,14),'Grand Slam','ev'],[D(Y,11,26),D(Y,11,28),'Players Champ.','ev']]:[[D(Y,7,18),D(Y,7,26),'World Matchplay','ev'],[D(Y,10,5),D(Y,10,11),'World Grand Prix','ev'],[D(Y,11,8),D(Y,11,16),'Grand Slam','ev'],[D(Y,11,20),D(Y,11,23),'Players Champ.','ev']],
 rnat:Y=>Y%2===0?[[D(Y,2,6),D(Y,3,13),'6 Nations','po'],[D(Y,7,4),D(Y,7,25),'Ch. des Nations','po'],[D(Y,11,7),D(Y,11,29),'Ch. des Nations · finales','po']]:Y===2027?[[D(Y,2,6),D(Y,3,13),'6 Nations','po'],[D(Y,10,1),D(Y,11,13),'Coupe du monde','po']]:[[D(Y,2,6),D(Y,3,13),'6 Nations','po'],[D(Y,7,3),D(Y,7,17),"Tests d'été",'ev'],[D(Y,11,6),D(Y,11,21),"Tests d'automne",'ev']],
 cc:Y=>[[D(Y,12,4),D(Y+1,1,17),'Poules','reg'],[D(Y+1,4,2),D(Y+1,5,22),'Phase finale','po']],chal:Y=>[[D(Y,12,4),D(Y+1,1,17),'Poules','reg'],[D(Y+1,4,2),D(Y+1,5,21),'Phase finale','po']],t14:Y=>[[D(Y,9,5),D(Y+1,6,5),'Saison régulière','reg'],[D(Y+1,6,11),D(Y+1,6,26),'Phase finale','po']],
-bs1000:Y=>[[D(Y,1,5),D(Y,1,10),'Malaisie','ev'],[D(Y,3,2),D(Y,3,7),'All England','ev'],[D(Y,6,1),D(Y,6,6),'Indonésie','ev'],[D(Y,9,14),D(Y,9,19),'Chine','ev']],bfin:Y=>[[D(Y,12,15),D(Y,12,19),'World Tour Finals','po']],bwt:Y=>[[D(Y,1,12),D(Y,11,29),'World Tour','reg']],
+bs1000:Y=>[[D(Y,1,5),D(Y,1,10),'Malaisie','ev'],[D(Y,3,2),D(Y,3,7),'All England','ev'],[D(Y,6,1),D(Y,6,6),'Indonésie','ev'],[D(Y,9,14),D(Y,9,19),'Chine','ev']],bfin:Y=>[[D(Y,12,9),D(Y,12,13),'World Tour Finals','po']],bwt:Y=>[[D(Y,1,12),D(Y,11,29),'World Tour','reg']],
 wgs:Y=>[[D(Y,2,18),D(Y,2,28),'Singapour','po'],[D(Y,9,24),D(Y,10,4),'Chine','po']],wfin:Y=>[[D(Y,12,9),D(Y,12,13),'WTT Finals','po']],wcir:Y=>[[D(Y,1,10),D(Y,11,22),'Circuit','reg']],
 skiwc:Y=>[[D(Y,10,24),D(Y+1,3,19),'Coupe du monde','reg'],[D(Y+1,3,20),D(Y+1,3,25),'Finales','po']],biawc:Y=>[[D(Y,11,26),D(Y+1,3,21),'Coupe du monde','reg']],
 skimdx:Y=>Y===2026?[[D(Y,2,6),D(Y,2,22),'JO Milan-Cortina','po']]:Y===2027?[[D(Y,2,1),D(Y,2,14),'Mondiaux · Crans-Montana','po']]:Y%2?[[D(Y,2,1),D(Y,2,14),'Mondiaux','po']]:[],
@@ -581,6 +589,7 @@ if(LIVE){
   });
   if(REAL.f1&&REAL.f1.drivers&&REAL.f1.drivers.length){REAL.f1.drivers.forEach(d=>{if(d.nat==='French')FR.add(d.n)});put('f1','f1','Formule 1 · Pilotes '+(REAL.f1.season||''),'motor',REAL.f1.drivers.map(d=>({n:d.n,x:d.x,pts:d.pts})),upd+' · Jolpica');put('f1-t','f1','Formule 1 · Constructeurs '+(REAL.f1.season||''),'team',REAL.f1.teams.map(t=>({n:t.n,pts:t.pts})),upd+' · Jolpica')}
   if(REAL.biathlon&&REAL.biathlon.standings)[['H','bia-h','messieurs'],['F','bia-f','dames']].forEach(([g,id,lab])=>{const st=REAL.biathlon.standings[g];if(!st)return;st.rows.forEach(r=>{if(r.nat==='FRA')FR.add(r.n)});put(id,'bia','Biathlon · Coupe du monde '+lab,'pts',st.rows.map(r=>({n:r.n,x:r.nat,pts:r.pts})),'Classement général '+(st.after||'')+' · Wikipédia')});
+  if(REAL.cx&&REAL.cx.standings)[['H','cx-h','messieurs'],['F','cx-f','dames']].forEach(([g,id,lab])=>{const st=REAL.cx.standings[g];if(!st)return;st.rows.forEach(r=>{if(r.nat==='FRA')FR.add(r.n)});put(id,'velo','Cyclo-cross · Coupe du monde '+lab,'pts',st.rows.map(r=>({n:r.n,x:r.nat,pts:r.pts})),'Classement '+(st.after||'')+' · Wikipédia')});
   if(REAL.darts&&REAL.darts.length){const DL={'1er tour':'11–19 déc.','2e tour':'20–23 déc.','3e tour':'27–29 déc.','4e tour':'29–30 déc.','Quarts':'1er janv.','Demies':'2 janv.','Finale':'3 janv.'};const k=REAL.darts.findIndex(r=>r.label==='2e tour');const rounds=REAL.darts.slice(k<0?0:k);
     const R=rounds.map((rd,ri)=>rd.matches.map((m,i)=>{const a={n:m.a,sd:m.seedA},b={n:m.b,sd:m.seedB},played=m.sa!=null&&m.sb!=null&&m.sa!==m.sb;return{a,b,w:played?(m.sa>m.sb?a:b):null,sc:[[m.sa??'',m.sb??'']],played,today:false,dl:DL[rd.label]||'',lab:rd.label,ri,i}}));
     TB.push({id:'pdcw',sp:'darts',c:'pdcw',n:'Championnat du monde · tableau',kind:'draw',rows:[],zones:[],note:'À partir du 2e tour · mis à jour via Wikipédia',R,rk:'',tn:'Ally Pally',real:1})}
@@ -600,8 +609,9 @@ const offS=new Set(store.get('offS',[])),offC=new Set(store.get('offC',[]));
 let onlyImp=store.get('imp',false),onlyFR=store.get('fr',false),weekOff=0,monthOff=0,selDay=null,yOff=0,selSeg=null,rkId=store.get('rkId','l1');
 if(!TB.find(t=>t.id===rkId))rkId='l1';
 const OVR=store.get('ovr',{});let noSpoil=store.get('ns',false);const SEEN=store.get('seen',{});const WL=store.get('wl',{});const REV=new Set(store.get('rev',[]));const hide=e=>noSpoil&&!REV.has(e.key);EV.forEach(e=>{if(OVR[e.key])e.imp=OVR[e.key]});let curEv=null;
-const save=()=>{store.set('offS',[...offS]);store.set('offC',[...offC]);store.set('imp',onlyImp);store.set('fr',onlyFR);store.set('rkId',rkId);store.set('ovr',OVR);store.set('ns',noSpoil);store.set('seen',SEEN);store.set('wl',WL);store.set('rev',[...REV].slice(-300))};
-const ok=e=>!offS.has(e.sp)&&!offC.has(e.c)&&(!onlyImp||e.imp>=2)&&(!onlyFR||e.fr);
+const save=()=>{store.set('offS',[...offS]);store.set('offC',[...offC]);store.set('imp',onlyImp);store.set('fr',onlyFR);store.set('rkId',rkId);store.set('fav',[...FAV]);store.set('ovr',OVR);store.set('ns',noSpoil);store.set('seen',SEEN);store.set('wl',WL);store.set('rev',[...REV].slice(-300))};
+const FAV=new Set(store.get('fav',[]));const isFav=e=>!!e.a&&(FAV.has(e.a)||FAV.has(e.b));
+const ok=e=>isFav(e)||(!offS.has(e.sp)&&!offC.has(e.c)&&(!onlyImp||e.imp>=2)&&(!onlyFR||e.fr));
 const hm=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
 const same=(a,b)=>a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();
 const longD=d=>d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
@@ -620,9 +630,11 @@ const $=id=>document.getElementById(id);
 const renderFilters=()=>{
   $('sports').innerHTML=Object.entries(S).map(([k,s])=>`<button class="chip" style="--c:${s.c}" data-s="${k}" aria-pressed="${!offS.has(k)}">${s.e} ${esc(s.n)}</button>`).join('');
   $('comps').innerHTML=Object.entries(S).map(([k,s])=>{const cs=Object.entries(C).filter(([,c])=>c.s===k);return cs.length>1?`<div><h3>${s.e} ${esc(s.n)}</h3><div class="chips">${cs.map(([ck,c])=>`<button class="chip sm" style="--c:${s.c}" data-c="${ck}" aria-pressed="${!offC.has(ck)&&!offS.has(k)}">${esc(c.n)}</button>`).join('')}</div></div>`:''}).join('');
+  const nOn=Object.keys(S).filter(k=>!offS.has(k)).length;$('fbtn').textContent=`⚙︎ Mes sports · ${nOn}/${Object.keys(S).length}`;
+  $('favs').innerHTML=FAV.size?`<h3 class="fvh">⭐ Équipes favorites</h3><div class="chips">${[...FAV].map(n=>`<button class="chip sm fv" data-unfav="${esc(n)}">${esc(n)} ✕</button>`).join('')}</div>`:'<p class="note">Astuce : ouvre la page d’une équipe et touche ☆ pour la suivre partout.</p>';
   $('imp').setAttribute('aria-pressed',onlyImp);$('fr').setAttribute('aria-pressed',onlyFR);$('ns').setAttribute('aria-pressed',noSpoil);
 };
-const pill=(e,n)=>`<button class="ev i${e.imp}${isLive(e,n)?' live':isPast(e,n)?' past':''}" style="--c:${S[e.sp].c}" data-id="${e.id}"><span class="t">${hm(e.s)}</span><span class="ti">${SEEN[e.key]?`<span class="sv">${SEEN[e.key].m==='live'?'✓':'▶'}</span> `:WL[e.key]?'<span class="wlb">🕒</span> ':''}${S[e.sp].e} ${TT(e)}</span><span class="cp">${where(e)}</span></button>`;
+const pill=(e,n)=>`<button class="ev i${e.imp}${isLive(e,n)?' live':isPast(e,n)?' past':''}" style="--c:${S[e.sp].c}" data-id="${e.id}"><span class="t">${hm(e.s)}</span><span class="ti">${SEEN[e.key]?`<span class="sv">${SEEN[e.key].m==='live'?'✓':'▶'}</span> `:WL[e.key]?'<span class="wlb">🕒</span> ':''}${isFav(e)?'<span class="fvb">⭐</span>':''}${S[e.sp].e} ${TT(e)}</span><span class="cp">${where(e)}</span></button>`;
 const card=e=>{const n=new Date(),live=isLive(e,n),p=live?Math.min(100,(n-e.s)/(e.e-e.s)*100):0;return `<button class="card i${e.imp}" style="--c:${S[e.sp].c}" data-id="${e.id}"><div class="h"><span>${S[e.sp].e} ${where(e)}</span><span>${hm(e.s)} – ${hm(e.e)}</span></div><div class="ti">${SEEN[e.key]?`<span class="sv">${SEEN[e.key].m==='live'?'✓':'▶'}</span> `:WL[e.key]?'<span class="wlb">🕒</span> ':''}${TT(e)}</div>${live?`<div class="bar"><i style="width:${p.toFixed(0)}%"></i></div>`:''}<div class="h"><span>${rel(e)}</span><span>${esc(LIVE?e.tv||'':C[e.c].tv)}</span></div></button>`};
 const byImp=(a,b)=>b.imp-a.imp||a.s-b.s;
 const sec=(title,sub,list,emptyTxt,badge)=>`<section class="sec"><h2>${badge?'<span class="livebadge">LIVE</span>':''}${title} <small>${sub}</small></h2>${list.length?`<div class="grid">${list.map(card).join('')}</div>`:`<div class="empty">${emptyTxt}</div>`}</section>`;
@@ -631,7 +643,8 @@ const vNow=()=>{
   const n=new Date(),soon=new Date(n.getTime()+3*36e5),night=new Date(t0);night.setDate(night.getDate()+1);night.setHours(6,0,0,0);if(night<soon)night.setDate(night.getDate()+1);
   const vis=EV.filter(ok),live=vis.filter(e=>isLive(e,n)).sort(byImp),next=vis.filter(e=>e.s>n&&e.s<=soon).sort(byImp),later=vis.filter(e=>e.s>soon&&e.s<=night),big=vis.filter(e=>e.imp===3&&e.s>night&&e.s<n.getTime()+7*864e5);
   const og=ONG(t0,new Date(t0.getTime()+14*864e5)),ogh=og.length?`<section class="sec"><h2>Grands rendez-vous <small>en cours et dans les 2 semaines</small></h2><div class="ongo">${og.map(o=>`<div class="og" style="--c:${S[C[o.c].s].c}"><b>${S[C[o.c].s].e} ${esc(o.l)}</b><span>${o.l!==C[o.c].n?esc(C[o.c].n)+' · ':''}${o.f<=new Date()?'en cours, jusqu’au '+shortD(o.t):same(o.f,o.t)?'le '+shortD(o.f):'du '+shortD(o.f)+' au '+shortD(o.t)}</span></div>`).join('')}</div></section>`:'';
-  return wlList(true)+sec('En direct',live.length+' en cours',live,'Rien en direct avec tes filtres. Regarde ce qui arrive juste en dessous.',1)+sec('Ça commence bientôt','dans les 3 prochaines heures',next,'Rien dans les 3 prochaines heures.')+sec('Ce soir et cette nuit','jusqu’à 6 h',later,'Rien de prévu ce soir.')+sec('À ne pas manquer','les gros rendez-vous des 7 prochains jours',big,'Pas de gros rendez-vous cette semaine.')+ogh;
+  const fv=FAV.size?EV.filter(e=>isFav(e)&&!isPast(e,n)&&e.s<n.getTime()+8*864e5).slice(0,6):[];const fvh=fv.length?`<section class="sec"><h2>⭐ Tes équipes <small>les 8 prochains jours</small></h2><div class="grid">${fv.map(card).join('')}</div></section>`:'';
+  return wlList(true)+sec('En direct',live.length+' en cours',live,'Rien en direct avec tes filtres. Regarde ce qui arrive juste en dessous.',1)+sec('Ça commence bientôt','dans les 3 prochaines heures',next,'Rien dans les 3 prochaines heures.')+sec('Ce soir et cette nuit','jusqu’à 6 h',later,'Rien de prévu ce soir.')+sec('À ne pas manquer','les gros rendez-vous des 7 prochains jours',big,'Pas de gros rendez-vous cette semaine.')+fvh+ogh;
 };
 const vWeek=()=>{
   const n=new Date(),start=dayAt(weekOff*7),end=dayAt(weekOff*7+6);
@@ -645,6 +658,7 @@ const vMonth=()=>{
   let cells='';for(let i=0;i<42;i++){const d=new Date(g);d.setDate(g.getDate()+i);if(i===35&&d.getMonth()!==m.getMonth())break;
     const l=EV.filter(e=>ok(e)&&same(e.s,d)).sort(byImp),top=l.slice(0,3);
     cells+=`<button class="cell${d.getMonth()!==m.getMonth()?' out':''}${same(d,t0)?' today':''}${selDay&&same(d,selDay)?' sel':''}" data-day="${d.getTime()}" aria-label="${longD(d)}, ${l.length} événements"><span class="n">${d.getDate()}</span>${top.map(e=>`<span class="mini i${e.imp}" style="--c:${S[e.sp].c}">${S[e.sp].e} ${hm(e.s)} ${esc((e.a?e.a+' – '+e.b:e.tn||e.title).slice(0,22))}</span>`).join('')}${l.length>3?`<span class="more">+${l.length-3}</span>`:''}</button>`}
+  if(!selDay&&monthOff===0)selDay=new Date(t0);
   const sd=selDay&&EV.filter(e=>ok(e)&&same(e.s,selDay));
   const mo=ONG(m,new Date(m.getFullYear(),m.getMonth()+1,1)),moh=mo.length?`<section class="sec" style="margin-top:22px"><h2>Tournois et grands rendez-vous du mois</h2><div class="ongo">${mo.map(o=>`<div class="og" style="--c:${S[C[o.c].s].c}"><b>${S[C[o.c].s].e} ${esc(o.l)}</b><span>${o.l!==C[o.c].n?esc(C[o.c].n)+' · ':''}${same(o.f,o.t)?'le '+shortD(o.f):'du '+shortD(o.f)+' au '+shortD(o.t)}</span></div>`).join('')}</div></section>`:'';
   return `<div class="nav"><h2>${cap(m.toLocaleDateString('fr-FR',{month:'long',year:'numeric'}))}</h2><button class="sq" data-mnav="-1" aria-label="Mois précédent">‹</button><button class="ghost" data-mnav="0">Ce mois-ci</button><button class="sq" data-mnav="1" aria-label="Mois suivant">›</button></div><div class="month">${['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'].map(x=>`<div class="wd">${x}</div>`).join('')}${cells}</div>`+(sd?`<section class="daylist"><div class="nav"><h2>${cap(longD(selDay))}</h2></div><div class="list">${sd.map(e=>pill(e,n)).join('')||'<div class="empty">Rien ce jour-là avec tes filtres.</div>'}</div></section>`:'<p class="note">Touche un jour pour voir son programme.</p>')+moh;
@@ -677,7 +691,7 @@ const nextRound=t=>{const n=new Date(),ev=EV.filter(e=>!isPast(e,n)&&tblFor(e)==
   return{l,title}};
 const dayGroups=l=>{const n=new Date();let h='',d='';l.forEach(e=>{const k=e.s.toDateString();if(k!==d){if(d)h+='</div>';d=k;h+=`<h4 class="dg">${esc(cap(longD(e.s)))}</h4><div class="list">`}h+=pill(e,n)});return h+(d?'</div>':'')};
 const vRank=()=>{
-  const t=TB.find(x=>x.id===rkId)||TB[0],sps=[...new Set(TB.map(x=>x.sp))];
+  const TBV=TB.filter(x=>!offS.has(x.sp));const t=TBV.find(x=>x.id===rkId)||TBV[0]||TB[0],sps=[...new Set(TBV.map(x=>x.sp))];if(!t)return '<div class="empty">Aucun classement pour tes sports.</div>';
   const zoneOf=i=>t.zones.find(z=>i+1>=z[0]&&i+1<=z[1]);
   const up=nextRound(t);
   return `<div class="chips hs" style="margin-bottom:10px">${sps.map(sp=>`<button class="chip" style="--c:${S[sp].c}" data-rsp="${sp}" aria-pressed="${t.sp===sp}">${S[sp].e} ${esc(S[sp].n)}</button>`).join('')}</div>
@@ -696,7 +710,7 @@ const vTeam=()=>{if(!teamSel)return '<div class="empty">Touche une équipe dans 
   const ranks=TB.filter(t=>t.sp===teamSel.sp&&(t.rows||[]).some(r=>r.n===n)).map(t=>{const i=t.rows.findIndex(r=>r.n===n),r=t.rows[i],p=i+1;const det=t.kind==='foot'?`${r.pts} pts · ${r.w}V ${r.d}N ${r.l}D`:t.kind==='nhl'?`${r.pts} pts · ${r.w}-${r.l}-${r.o}`:t.kind==='rug'?`${r.pts} pts`:`${r.w}-${r.l}`;return `<button class="rkc" data-gork="${t.id}"><b>${ord(p)}</b><span>${esc(t.n)}</span><small>${esc(det)}</small></button>`}).join('');
   const mine=EV.filter(e=>e.a===n||e.b===n),next=mine.filter(e=>!isPast(e,now)),past=mine.filter(e=>isPast(e,now)).reverse().slice(0,8);
   const res=e=>{if(e.sa==null||e.st!=='post')return '';if(hide(e))return '<span class="res rH">?</span>';const m=+(e.a===n?e.sa:e.sb),o=+(e.a===n?e.sb:e.sa),k=m>o?'V':m<o?'D':'N';return `<span class="res r${k}">${k}</span>`};
-  return `<div class="nav"><button class="ghost" data-back="1">‹ Retour</button></div><div class="team" style="--c:${sp.c}">${lg?`<img class="tlg" src="${esc(lg)}" alt="">`:`<span class="tem">${sp.e}</span>`}<div><h2>${esc(n)}${flag(n,'')}</h2><span class="note">${sp.e} ${esc(sp.n)}</span></div></div>
+  return `<div class="nav"><button class="ghost" data-back="1">‹ Retour</button></div><div class="team" style="--c:${sp.c}">${lg?`<img class="tlg" src="${esc(lg)}" alt="">`:`<span class="tem">${sp.e}</span>`}<div><h2>${esc(n)}${flag(n,'')}</h2><span class="note">${sp.e} ${esc(sp.n)}</span></div><button class="ghost favbtn" data-fav="${esc(n)}" aria-pressed="${FAV.has(n)}">${FAV.has(n)?'⭐ Favorite':'☆ Suivre'}</button></div>
   ${ranks?`<div class="rks">${ranks}</div>`:''}
   <section class="sec"><h2>Prochains matchs <small>${next.length?next.length+' au programme':''}</small></h2>${next.length?dayGroups(next):'<div class="empty">Aucun match prévu dans les 4 prochaines semaines.</div>'}</section>
   <section class="sec"><h2>Derniers résultats</h2>${past.length?`<div class="list">${past.map(e=>`<div class="rl">${res(e)}${pill(e,now)}</div>`).join('')}</div>`:'<div class="empty">Pas de résultat récent.</div>'}</section>`};
@@ -723,9 +737,11 @@ const vStats=()=>{const Lst=Object.values(SEEN).sort((a,b)=>b.s-a.s);
   ${tm.length?`<section class="sec"><h2>Équipes les plus suivies</h2>${bars(tm,()=>'#40bcf4',k=>esc(k))}</section>`:''}</div>
   <section class="sec"><h2>Journal</h2>${Object.entries(months).map(([m,xs])=>`<h4 class="dg">${esc(cap(m))}</h4>${xs.map(row).join('')}`).join('')}</section>${backup()}`};
 const backup=()=>`<details class="bk"><summary>Sauvegarde de tes données</summary><p class="note">Tes « vus » restent sur ce téléphone. Copie-les de temps en temps pour ne rien perdre, et colle-les ici pour les restaurer.</p><div class="acts"><button class="ghost" id="exp">Copier mes données</button></div><textarea id="impt" rows="3" placeholder="Colle ici une sauvegarde…"></textarea><div class="acts"><button class="ghost" id="impb">Restaurer</button><span class="note" id="bkmsg"></span></div></details>`;
-const VIEWS=['maintenant','semaine','mois','saisons','classements','equipe','stats'];
-const view=()=>{const h=location.hash.slice(1);return VIEWS.includes(h)?h:'maintenant'};
-const render=()=>{if(view()!=='classements')drawPeek=false;const v=view();document.querySelectorAll('.tabs a').forEach(a=>a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));$('view').innerHTML=v==='semaine'?vWeek():v==='mois'?vMonth():v==='saisons'?vSeasons():v==='classements'?vRank():v==='equipe'?vTeam():v==='stats'?vStats():vNow();
+let agMode=store.get('ag','mois');
+const vAgenda=()=>`<div class="seg3" role="tablist">${[['mois','Mois'],['semaine','Semaine'],['saisons','Saisons']].map(([k,l])=>`<button class="ip" data-ag="${k}" aria-pressed="${agMode===k}">${l}</button>`).join('')}</div>`+(agMode==='semaine'?vWeek():agMode==='saisons'?vSeasons():vMonth());
+const VIEWS=['maintenant','agenda','classements','moi','equipe'];
+const view=()=>{const h=location.hash.slice(1);if(['semaine','mois','saisons'].includes(h)){agMode=h;return 'agenda'}if(h==='stats')return 'moi';return VIEWS.includes(h)?h:'maintenant'};
+const render=()=>{if(view()!=='classements')drawPeek=false;const v=view();document.querySelectorAll('.tabs a').forEach(a=>a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));$('view').innerHTML=v==='agenda'?vAgenda():v==='classements'?vRank():v==='equipe'?vTeam():v==='moi'?vStats():vNow();
   const n=new Date();$('clock').innerHTML=`<b>${hm(n)}</b>${longD(n)}`};
 const open=e=>{curEv=e;const s=S[e.sp],n=new Date(),se=seasonOf(e.c,e.s),tb=tblFor(e),pa=e.rk&&pos(e.rk,e.a),pb=e.rk&&pos(e.rk,e.b);$('panel').style.setProperty('--c',s.c);
   const aff=pa&&pb?`<dt>Affiche</dt><dd>${SOLO.has(e.rk)?`n°${pa} mondial contre n°${pb}`:`${ord(pa)} contre ${ord(pb)}`}${Math.abs(pa-pb)<=1&&Math.max(pa,pb)<=4?' · <span style="color:var(--live)">choc au sommet</span>':''}</dd>`:'';
@@ -777,6 +793,10 @@ document.addEventListener('click',ev=>{
   else if(b.dataset.showdraw){drawPeek=true;render();return}
   else if(b.id==='all'){offS.clear();offC.clear()}
   else if(b.id==='none')Object.keys(S).forEach(k=>offS.add(k));
+  else if(b.id==='fbtn'){const p=$('fpanel');p.hidden=!p.hidden;b.setAttribute('aria-expanded',!p.hidden);return}
+  else if(b.dataset.ag){agMode=b.dataset.ag;store.set('ag',agMode);render();return}
+  else if(b.dataset.fav){const n=b.dataset.fav;FAV.has(n)?FAV.delete(n):FAV.add(n);save();renderFilters();render();return}
+  else if(b.dataset.unfav){FAV.delete(b.dataset.unfav);save();renderFilters();render();return}
   else if(b.id==='fine'){const o=$('comps').classList.toggle('open');b.setAttribute('aria-expanded',o);b.textContent='Compétitions '+(o?'▴':'▾');return}
   else if(b.dataset.nav)weekOff=b.dataset.nav==='0'?0:weekOff+ +b.dataset.nav;
   else if(b.dataset.mnav){monthOff=b.dataset.mnav==='0'?0:monthOff+ +b.dataset.mnav;selDay=null}

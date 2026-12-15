@@ -266,6 +266,12 @@ async function main() {
       data.biathlon = { standings: wr.biathlon.standings };
       console.log(`wiki biathlon… ${n} podiums, classement ${Object.keys(wr.biathlon.standings).join('+') || 'absent'}`);
     }
+    if (wr.cx) {
+      let n = 0;
+      for (const r of wr.cx.results) { const e = W.find(x => x.id === `cx-${r.d}-${r.g}`); if (e) { e.podium = r.podium; e.st = 'post'; n++; } }
+      data.cx = { standings: wr.cx.standings };
+      console.log(`wiki cyclo-cross… ${n} podiums, classement ${Object.keys(wr.cx.standings).join('+') || 'absent'}`);
+    }
     if (wr.darts?.length) { data.darts = wr.darts; console.log(`wiki fléchettes… ${wr.darts.map(r => r.label + ':' + r.matches.filter(m => m.sa != null).length + '/' + r.matches.length).join(' ')}`); }
   } catch (e) { data.errors.push('wiki'); console.warn('wiki :', e.message); }
   { const now = Date.now(); data.events.push(...W.filter(e => { const t = Date.parse(e.s); return t > now - PAST_DAYS * 864e5 && t < now + 120 * 864e5; })); }
