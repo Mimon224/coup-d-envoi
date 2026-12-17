@@ -576,6 +576,9 @@ for(let di=-7;di<72;di++){
 }
 EV.sort((a,b)=>a.s-b.s||b.imp-a.imp);
 const LIVE=!!(REAL&&REAL.events&&REAL.events.length);
+// Équipes féminines : nom distinct « (F) » pour ne pas mélanger avec les hommes (stats, favoris, pages équipes)
+const WOM=new Set(['uwcl','d1f','wsl','ligaf','nwsl','wwc','wnl']),WF=n=>n&&!/ \(F\)$/.test(n)?n+' (F)':n;
+if(LIVE){REAL.events.forEach(x=>{if(WOM.has(x.c)&&x.a){x.a=WF(x.a);x.b=WF(x.b)}});Object.entries(REAL.standings||{}).forEach(([c,st])=>{if(WOM.has(c))st.groups.forEach(g=>g.rows.forEach(r=>r.n=WF(r.n)))})}
 const FRTV={cdf:'beIN Sports',unl:'TF1 (matchs des Bleus)',euroq:'TF1 (matchs des Bleus)',ami:'TF1 (matchs des Bleus)',euro:'beIN Sports (clubs français et grosses affiches) · EuroLeague TV',t14:'Canal+',l1:'Ligue 1+',pl:'Canal+',liga:'DAZN · Disney+',sa:'DAZN',bl:'beIN Sports',ldc:'Canal+',uel:'Canal+',uecl:'Canal+',nba:'beIN Sports · Prime Video',nfl:'beIN Sports',nhl:'Pas de diffuseur en France (NHL.tv)',f1:'Canal+',skiwc:'Eurosport (à confirmer)',skimdx:'Eurosport (à confirmer)',biawc:'L’Équipe (en clair) · Eurosport',biamdx:'L’Équipe (en clair) · Eurosport'};const COVERED=new Set();
 if(LIVE){
   EV.length=0;TB.length=0;for(const k in RK)delete RK[k];for(const k in DR)delete DR[k];
@@ -618,7 +621,8 @@ const store={get(k,d){try{const v=localStorage.getItem('cde:'+k);return v?JSON.p
 const offS=new Set(store.get('offS',[])),offC=new Set(store.get('offC',[]));
 let onlyImp=store.get('imp',false),onlyFR=store.get('fr',false),weekOff=0,monthOff=0,selDay=null,yOff=0,selSeg=null,rkId=store.get('rkId','l1');
 if(!TB.find(t=>t.id===rkId))rkId='l1';
-const OVR=store.get('ovr',{});let noSpoil=store.get('ns',false);const SEEN=store.get('seen',{});const WL=store.get('wl',{});const REV=new Set(store.get('rev',[]));const hide=e=>noSpoil&&!REV.has(e.key);EV.forEach(e=>{if(OVR[e.key])e.imp=OVR[e.key]});let curEv=null;
+const OVR=store.get('ovr',{});let noSpoil=store.get('ns',false);const SEEN=store.get('seen',{});const WL=store.get('wl',{});
+[SEEN,WL].forEach(M=>{let ch=0;Object.keys(M).forEach(k=>{const v=M[k];if(!v||!WOM.has(v.c)||!v.a||/ \(F\)$/.test(v.a))return;v.a=WF(v.a);v.b=WF(v.b);v.title=v.a+' – '+v.b;const nk=v.c+'|'+v.s+'|'+v.title;v.k=nk;delete M[k];M[nk]=v;ch=1});if(ch)store.set(M===SEEN?'seen':'wl',M)});const REV=new Set(store.get('rev',[]));const hide=e=>noSpoil&&!REV.has(e.key);EV.forEach(e=>{if(OVR[e.key])e.imp=OVR[e.key]});let curEv=null;
 const save=()=>{store.set('offS',[...offS]);store.set('offC',[...offC]);store.set('imp',onlyImp);store.set('fr',onlyFR);store.set('rkId',rkId);store.set('fav',[...FAV]);store.set('ovr',OVR);store.set('ns',noSpoil);store.set('seen',SEEN);store.set('wl',WL);store.set('rev',[...REV].slice(-300))};
 const fk=(sp,n)=>sp+'|'+n;
 const FAV=new Set(store.get('fav',[]).map(x=>{if(x.includes('|'))return x;const t=TB.find(t=>t.sp==='foot'&&(t.rows||[]).some(r=>r.n===x))||TB.find(t=>(t.rows||[]).some(r=>r.n===x));const e=EV.find(e=>e.a===x||e.b===x);return fk(t?t.sp:e?e.sp:'foot',x)}));
