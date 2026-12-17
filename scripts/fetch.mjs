@@ -32,6 +32,17 @@ export const SOURCES = [
   { c: 'unl', path: 'soccer/uefa.nations', dur: 115, kind: 'foot', noStandings: true },
   { c: 'euroq', path: 'soccer/uefa.euroq', dur: 115, kind: 'foot', noStandings: true },
   { c: 'ami', path: 'soccer/fifa.friendly', dur: 115, kind: 'foot', noStandings: true },
+  // Féminin
+  { c: 'uwcl', path: 'soccer/uefa.wchampions', dur: 115, kind: 'foot' },
+  { c: 'd1f', path: 'soccer/fra.w.1', dur: 115, kind: 'foot' },
+  { c: 'wsl', path: 'soccer/eng.w.1', dur: 115, kind: 'foot' },
+  { c: 'ligaf', path: 'soccer/esp.w.1', dur: 115, kind: 'foot' },
+  { c: 'nwsl', path: 'soccer/usa.nwsl', dur: 115, kind: 'foot', noStandings: true },
+  { c: 'wwc', path: 'soccer/fifa.wwc', dur: 115, kind: 'foot', noStandings: true },
+  { c: 'wnl', path: 'soccer/uefa.w.nations', dur: 115, kind: 'foot', noStandings: true },
+  { c: 'wnba', path: 'basketball/wnba', dur: 120, kind: 'wl' },
+  // Coupe de France (à partir des 32es)
+  { c: 'cdf', path: 'soccer/fra.coupe_de_france', dur: 115, kind: 'foot', noStandings: true },
   // Rugby : matchs seulement (le classement ESPN n'est pas à jour)
   { c: 't14', path: 'rugby/270559', dur: 110, kind: 'rug', noStandings: true, noCal: true },
   { c: 'cc', path: 'rugby/271937', dur: 110, kind: 'rug', noStandings: true, noCal: true },
