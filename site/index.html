@@ -297,6 +297,11 @@ body{padding-bottom:env(safe-area-inset-bottom)}.wrap{padding-left:max(4vw,14px,
 .pod{font-weight:500;color:#e6c76a;white-space:nowrap}
 .rH{background:#2c3440;color:#9ab0c2}
 .sv{color:var(--gr);font-weight:700}
+.wrap-cards{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}
+.wr{flex:0 0 min(78vw,300px);scroll-snap-align:start;min-height:190px;border-radius:10px;padding:18px;display:flex;flex-direction:column;justify-content:flex-end;gap:4px;color:#e6edf3;font-size:15px;background:linear-gradient(160deg,color-mix(in srgb,var(--c) 55%,#14181c),#14181c 85%);border:1px solid color-mix(in srgb,var(--c) 40%,#2c3440)}
+.wr small{color:#bccad6;font-size:13px}.wr .big{font:700 54px/1 Inter;color:#fff;letter-spacing:-.03em}.wr .mid{font:700 24px/1.15 'Source Serif 4',Georgia,serif;color:#fff}
+.recap{background:#1c2228;border:1px solid #2c3440;border-radius:8px;padding:12px 14px}
+.invite{display:block;margin-bottom:14px;padding:12px 14px;border-radius:8px;background:linear-gradient(90deg,color-mix(in srgb,#00e054 30%,#1c2228),#1c2228);border:1px solid #2c3440;color:#fff;text-decoration:none;font-weight:600}
 .qbar{margin-top:0}.fpanel{margin-top:12px;padding:12px;background:#1c2228;border:1px solid #2c3440;border-radius:6px;display:grid;gap:10px}.fpanel[hidden]{display:none}
 .fvh{font-size:17px;color:#fff;margin:6px 0}.fv{--c:#e6c76a}.fvb{margin-right:3px}
 .favbtn{margin-left:auto}.team{flex-wrap:wrap}
@@ -595,7 +600,7 @@ if(LIVE){
     TB.push({id:'pdcw',sp:'darts',c:'pdcw',n:'Championnat du monde · tableau',kind:'draw',rows:[],zones:[],note:'À partir du 2e tour · mis à jour via Wikipédia',R,rk:'',tn:'Ally Pally',real:1})}
   TB.push({id:'rnc',sp:'rugby',n:'Championnat des Nations',kind:'info',rows:[],zones:[],note:'1re édition, juillet et novembre 2026',real:1,html:'<div class="champ"><div class="cup">🏆</div><div><h3>La France 🇫🇷 remporte la 1re édition</h3><p>Finale gagnée 40-34 contre l’Afrique du Sud, le 29 novembre 2026 à Twickenham, sur un essai après la sirène.</p><p class="note">Prochaine édition en 2028.</p></div></div>'});
   const TAGFR=t=>t.replace(/^Week (\d+)/,'Semaine $1').replace(/Round of 16/i,'8es de finale').replace(/Quarterfinals?/i,'Quarts').replace(/Semifinals?/i,'Demies').replace(/Final$/i,'Finale').replace(/1st Leg/i,'aller').replace(/2nd Leg/i,'retour').replace(/Knockout Round Playoffs/i,'Barrages').replace(/League Phase/i,'Phase de ligue');
-  REAL.events.forEach(x=>{if(!C[x.c])return;COVERED.add(x.c);const s=new Date(x.s),e={id:uid++,s,e:new Date(s.getTime()+(x.dur||120)*60000),c:x.c,sp:C[x.c].s,tag:TAGFR(x.tag||''),tn:x.tn||'',st:x.st,det:x.det||'',sa:x.sa,sb:x.sb,la:x.la,lb:x.lb,tv:FRTV[x.c]||''};
+  REAL.events.forEach(x=>{if(!C[x.c])return;COVERED.add(x.c);const s=new Date(x.s),e={id:uid++,s,e:new Date(s.getTime()+(x.dur||120)*60000),c:x.c,sp:C[x.c].s,tag:TAGFR(x.tag||''),tn:x.tn||'',st:x.st,det:x.det||'',sa:x.sa,sb:x.sb,la:x.la,lb:x.lb,tv:FRTV[x.c]||'',espn:x.id};
     if(x.a){e.a=x.a;e.b=x.b;e.rk=RKOF[x.c]||'';e.title=x.a+' – '+x.b;e.imp=e.rk?impOf(e.rk,e.a,e.b,x.c==='ldc'?2:1):1}else{e.title=x.title;e.imp=x.imp||1}
     e.approx=x.approx;e.podium=x.podium;if(x.c==='pdcw'&&REAL.darts)e.draw='pdcw';if(['unl','euroq','ami'].includes(x.c)&&e.a)e.imp=Math.max(e.imp,/France/.test(e.title)?3:2);if(x.c==='fic'&&e.a)e.imp=Math.max(e.imp,/Final/i.test(e.tag)||FR.has(e.a)||FR.has(e.b)?3:2);e.fr=FR.has(e.a)||FR.has(e.b)||/France/.test(e.title)||['f1','skiwc','skimdx','biawc','biamdx','cx'].includes(x.c);EV.push(e)});
   EV.sort((a,b)=>a.s-b.s||b.imp-a.imp);
@@ -641,12 +646,19 @@ const card=e=>{const n=new Date(),live=isLive(e,n),p=live?Math.min(100,(n-e.s)/(
 const byImp=(a,b)=>b.imp-a.imp||a.s-b.s;
 const sec=(title,sub,list,emptyTxt,badge)=>`<section class="sec"><h2>${badge?'<span class="livebadge">LIVE</span>':''}${title} <small>${sub}</small></h2>${list.length?`<div class="grid">${list.map(card).join('')}</div>`:`<div class="empty">${emptyTxt}</div>`}</section>`;
 
+const bilanInvite=()=>{const n=new Date();if(n.getDate()>5)return '';const pm=new Date(n.getFullYear(),n.getMonth()-1,1);const k=pm.getFullYear()+'-'+pm.getMonth();const c=Object.values(SEEN).filter(x=>{const d=new Date(x.s);return d.getFullYear()+'-'+d.getMonth()===k}).length;if(!c)return '';
+  return `<a class="invite" href="#moi" data-inv="m:${k}">🎬 Ton bilan de ${MOIS[pm.getMonth()]} est prêt : ${c} match${c>1?'s':''} vus. Voir →</a>`};
+const recap=()=>{const n=new Date();const inv=bilanInvite();if(n.getHours()>=13)return inv;const y=new Date(t0);y.setHours(-4);
+  const night=EV.filter(e=>ok(e)&&e.st==='post'&&e.s>=y&&e.s<n&&(e.imp>=2||isFav(e)||e.podium)).sort(byImp).slice(0,8);
+  const today=EV.filter(e=>ok(e)&&same(e.s,n)&&e.s>n).sort(byImp).slice(0,3);const seenN=Object.values(SEEN).filter(x=>x.s>=y.getTime()).length;
+  if(!night.length&&!today.length)return inv;
+  return inv+`<section class="sec recap"><h2>☀️ Ton récap du matin <small>${esc(cap(longD(n)))}</small></h2>${night.length?`<h4 class="dg">Cette nuit et hier soir</h4><div class="list">${night.map(e=>pill(e,n)).join('')}</div>`:''}${today.length?`<h4 class="dg">À ne pas rater aujourd’hui</h4><div class="list">${today.map(e=>pill(e,n)).join('')}</div>`:''}${seenN?`<p class="note">Tu as coché ${seenN} match${seenN>1?'s':''} depuis hier soir.</p>`:''}</section>`};
 const vNow=()=>{
   const n=new Date(),soon=new Date(n.getTime()+3*36e5),night=new Date(t0);night.setDate(night.getDate()+1);night.setHours(6,0,0,0);if(night<soon)night.setDate(night.getDate()+1);
   const vis=EV.filter(ok),live=vis.filter(e=>isLive(e,n)).sort(byImp),next=vis.filter(e=>e.s>n&&e.s<=soon).sort(byImp),later=vis.filter(e=>e.s>soon&&e.s<=night),big=vis.filter(e=>e.imp===3&&e.s>night&&e.s<n.getTime()+7*864e5);
   const og=ONG(t0,new Date(t0.getTime()+14*864e5)),ogh=og.length?`<section class="sec"><h2>Grands rendez-vous <small>en cours et dans les 2 semaines</small></h2><div class="ongo">${og.map(o=>`<div class="og" style="--c:${S[C[o.c].s].c}"><b>${S[C[o.c].s].e} ${esc(o.l)}</b><span>${o.l!==C[o.c].n?esc(C[o.c].n)+' · ':''}${o.f<=new Date()?'en cours, jusqu’au '+shortD(o.t):same(o.f,o.t)?'le '+shortD(o.f):'du '+shortD(o.f)+' au '+shortD(o.t)}</span></div>`).join('')}</div></section>`:'';
   const fv=FAV.size?EV.filter(e=>isFav(e)&&!isPast(e,n)&&e.s<n.getTime()+8*864e5).slice(0,6):[];const fvh=fv.length?`<section class="sec"><h2>⭐ Tes équipes <small>les 8 prochains jours</small></h2><div class="grid">${fv.map(card).join('')}</div></section>`:'';
-  return wlList(true)+sec('En direct',live.length+' en cours',live,'Rien en direct avec tes filtres. Regarde ce qui arrive juste en dessous.',1)+sec('Ça commence bientôt','dans les 3 prochaines heures',next,'Rien dans les 3 prochaines heures.')+sec('Ce soir et cette nuit','jusqu’à 6 h',later,'Rien de prévu ce soir.')+sec('À ne pas manquer','les gros rendez-vous des 7 prochains jours',big,'Pas de gros rendez-vous cette semaine.')+fvh+ogh;
+  return recap()+wlList(true)+sec('En direct',live.length+' en cours'+(LIVE&&live.length?' · <span id="livetag">'+(liveAt?'direct à jour à '+hm(new Date(liveAt)):'mise à jour du direct…')+'</span>':''),live,'Rien en direct avec tes filtres. Regarde ce qui arrive juste en dessous.',1)+sec('Ça commence bientôt','dans les 3 prochaines heures',next,'Rien dans les 3 prochaines heures.')+sec('Ce soir et cette nuit','jusqu’à 6 h',later,'Rien de prévu ce soir.')+sec('À ne pas manquer','les gros rendez-vous des 7 prochains jours',big,'Pas de gros rendez-vous cette semaine.')+fvh+ogh;
 };
 const vWeek=()=>{
   const n=new Date(),start=dayAt(weekOff*7),end=dayAt(weekOff*7+6);
@@ -719,6 +731,30 @@ const vTeam=()=>{if(!teamSel)return '<div class="empty">Touche une équipe dans 
 const wlList=(onlyReady)=>{const n=new Date(),L=Object.values(WL).filter(x=>!onlyReady||x.s<=n.getTime()).sort((a,b)=>a.s-b.s);if(!L.length)return '';
   return `<section class="sec"><h2>🕒 À regarder <small>${L.length} en attente</small></h2><div class="wlist">${L.map(x=>{const ev={...x,s:new Date(x.s)},ready=x.s<=n.getTime(),tl=x.a?esc(x.a)+' – '+esc(x.b):esc(x.title);
     return `<div class="wli" style="--c:${S[x.sp]?S[x.sp].c:'#888'}"><div><div class="jt">${S[x.sp]?S[x.sp].e:''} ${tl}</div><div class="jm">${esc(x.tn||(C[x.c]?C[x.c].n:''))}${x.tag?' · '+esc(x.tag):''} · ${esc(longD(ev.s))}</div></div><div class="wla">${ready?`<a class="ghost yt" href="${esc(ytQ(ev))}" target="_blank" rel="noopener">▶ Résumé</a><button class="ghost" data-wlseen="${esc(x.k)}">✓ Vu</button>`:'<span class="note">pas encore joué</span>'}<button class="jx" data-wlx="${esc(x.k)}" aria-label="Retirer de la liste">✕</button></div></div>`}).join('')}</div></section>`};
+let wrapSel=null;
+const MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+const wrapData=L=>{const live=L.filter(x=>x.m==='live'),mins=live.reduce((t,x)=>t+(x.d||0),0)+(L.length-live.length)*15;
+  const top=f=>{const m={};L.forEach(x=>{for(const k of [].concat(f(x)))if(k)m[k]=(m[k]||0)+1});return Object.entries(m).sort((a,b)=>b[1]-a[1])};
+  const days=[...new Set(L.map(x=>{const d=new Date(x.s);d.setHours(0,0,0,0);return d.getTime()}))].sort((a,b)=>a-b);let best=0,cur=0,prev=null;days.forEach(d=>{cur=prev!=null&&Math.round((d-prev)/864e5)===1?cur+1:1;best=Math.max(best,cur);prev=d});
+  const perDay=top(x=>new Date(x.s).toDateString()),wd=top(x=>['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'][new Date(x.s).getDay()]);
+  const rated=L.filter(x=>x.r).sort((a,b)=>b.r-a.r||b.s-a.s);
+  return{n:L.length,h:Math.round(mins/60),live:live.length,sp:top(x=>x.sp),cp:top(x=>x.c),tm:top(x=>[x.a,x.b]),streak:best,busy:perDay[0],wd:wd[0],best:rated[0],five:L.filter(x=>x.r===5).length,days:days.length,fr:L.filter(x=>FR.has(x.a)||FR.has(x.b)).length}};
+const wrapHTML=(L,title)=>{const w=wrapData(L);if(!w.n)return '';const ttl=x=>x.a?esc(x.a)+' – '+esc(x.b):esc(x.title);const spn=k=>S[k]?S[k].e+' '+esc(S[k].n):esc(k);
+  const cards=[[`<small>${esc(title)}</small><b class="big">${w.n}</b>matchs et courses regardés`,'#00e054'],[`<b class="big">${w.h} h</b>devant l’écran<small>dont ${w.live} en direct (${Math.round(w.live/w.n*100)} %)</small>`,'#40bcf4'],
+    w.sp[0]&&[`Ton sport<b class="mid">${spn(w.sp[0][0])}</b><small>${w.sp[0][1]} fois${w.sp[1]?` · puis ${spn(w.sp[1][0])}`:''}</small>`,S[w.sp[0][0]]?S[w.sp[0][0]].c:'#888'],
+    w.cp[0]&&[`Ta compétition<b class="mid">${esc(C[w.cp[0][0]]?C[w.cp[0][0]].n:w.cp[0][0])}</b><small>${w.cp[0][1]} matchs</small>`,'#ff8000'],
+    w.tm[0]&&[`L’équipe que tu as le plus vue<b class="mid">${esc(w.tm[0][0])}</b><small>${w.tm[0][1]} matchs</small>`,'#e6c76a'],
+    w.best&&[`Ton coup de cœur<b class="mid">${ttl(w.best)}</b><small>${'★'.repeat(w.best.r)}${w.best.n?` · « ${esc(w.best.n.slice(0,80))} »`:''}</small>`,'#00e054'],
+    [`<b class="big">${w.days}</b>jours de sport<small>meilleure série : ${w.streak} jour${w.streak>1?'s':''} d’affilée${w.wd?` · ton jour : le ${w.wd[0]}`:''}</small>`,'#a07cf5'],
+    w.busy&&w.busy[1]>1&&[`Ta plus grosse journée<b class="mid">${esc(cap(new Date(w.busy[0]).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})))}</b><small>${w.busy[1]} matchs dans la journée</small>`,'#db2777'],
+    w.fr&&[`Allez les Bleus 🇫🇷<b class="big">${w.fr}</b>matchs avec un Français ou un club français`,'#4f7fe0']].filter(Boolean);
+  return `<div class="wrap-cards">${cards.map(([h,c])=>`<div class="wr" style="--c:${c}">${h}</div>`).join('')}</div>`};
+const wrapSection=Lst=>{if(!Lst.length)return '';const n=new Date(),ms=[...new Set(Lst.map(x=>{const d=new Date(x.s);return d.getFullYear()+'-'+d.getMonth()}))],ys=[...new Set(Lst.map(x=>new Date(x.s).getFullYear()))];
+  const opts=[...ms.map(k=>{const[y,m]=k.split('-').map(Number);return['m:'+k,(y===n.getFullYear()&&m===n.getMonth()?'Ce mois-ci':cap(MOIS[m])+(y!==n.getFullYear()?' '+y:''))]}),...ys.map(y=>['y:'+y,'Année '+y])];
+  const sel=opts.find(o=>o[0]===wrapSel)?wrapSel:opts[0][0];const[kind,val]=[sel.slice(0,1),sel.slice(2)];
+  const L=Lst.filter(x=>{const d=new Date(x.s);return kind==='y'?d.getFullYear()===+val:d.getFullYear()+'-'+d.getMonth()===val});
+  const title=kind==='y'?'Ton année '+val:(()=>{const[y,m]=val.split('-').map(Number);return 'Ton mois de '+MOIS[m]+' '+y})();
+  return `<section class="sec" style="margin-top:6px"><h2>🎬 Tes bilans <small>glisse les cartes →</small></h2><div class="chips hs" style="margin-bottom:12px">${opts.map(([k,l])=>`<button class="ghost" data-wrap="${k}" aria-pressed="${k===sel}">${esc(l)}</button>`).join('')}</div>${wrapHTML(L,title)}</section>`};
 const vStats=()=>{const Lst=Object.values(SEEN).sort((a,b)=>b.s-a.s);
   const wlh=wlList(false);
   if(!Lst.length)return wlh+`<div class="empty" style="max-width:640px">Rien de coché pour l’instant. Ouvre la fiche d’un match commencé ou terminé et touche <b>📺 Vu en direct</b> ou <b>▶ Vu en résumé</b>. Tu pourras aussi le noter et écrire un mot. Tout s’affichera ici.</div>${backup()}`;
@@ -731,7 +767,7 @@ const vStats=()=>{const Lst=Object.values(SEEN).sort((a,b)=>b.s-a.s);
   const months={};Lst.forEach(x=>{const k=new Date(x.s).toLocaleDateString('fr-FR',{month:'long',year:'numeric'});(months[k]=months[k]||[]).push(x)});
   const row=x=>{const sc=x.sa!=null&&x.sa!==''?` <b class="scr">${esc(x.sa)}–${esc(x.sb)}</b>`:'';const tl=x.a?`${esc(x.a)}${sc} ${sc?'':'– '}${esc(x.b)}`:esc(x.title)+(x.pod?` <span class="pod">🥇 ${esc(x.pod)}</span>`:'');
     return `<div class="jr" style="--c:${S[x.sp]?S[x.sp].c:'#888'}"><span class="jd">${new Date(x.s).getDate()}</span><button class="je" data-entry="${esc(x.k)}"><div class="jt">${x.m==='live'?'📺':'▶'} ${S[x.sp]?S[x.sp].e:''} ${tl}</div><div class="jm">${esc(x.tn||(C[x.c]?C[x.c].n:''))}${x.tag?' · '+esc(x.tag):''}${x.r?` · <span class="st">${'★'.repeat(x.r)}</span>`:''}</div>${x.n?`<div class="jn">« ${esc(x.n)} »</div>`:`<div class="jm" style="opacity:.7">Touche pour noter ou écrire un mot</div>`}</button><button class="jx" data-unsee="${esc(x.k)}" aria-label="Retirer">✕</button></div>`};
-  return wlh+`<div class="nav"><h2>Ton journal de sport</h2></div><div class="kpi"><div><b>${Lst.length}</b><span>matchs et courses vus</span></div><div><b>${Math.round(mins/60)} h</b><span>devant l’écran (env.)</span></div><div><b>${Math.round(live.length/Lst.length*100)} %</b><span>en direct</span></div><div><b>${avg}</b><span>note moyenne</span></div></div>
+  return wlh+wrapSection(Lst)+`<div class="nav"><h2>Ton journal de sport</h2></div><div class="kpi"><div><b>${Lst.length}</b><span>matchs et courses vus</span></div><div><b>${Math.round(mins/60)} h</b><span>devant l’écran (env.)</span></div><div><b>${Math.round(live.length/Lst.length*100)} %</b><span>en direct</span></div><div><b>${avg}</b><span>note moyenne</span></div></div>
   <div class="split"><span style="width:${live.length/Lst.length*100}%">📺 Direct ${live.length}</span><span>▶ Résumé ${Lst.length-live.length}</span></div>
   <section class="sec"><h2>Ton rythme <small>16 dernières semaines</small></h2><div class="heat">${hm}</div></section>
   <div class="cols"><section class="sec"><h2>Par sport</h2>${bars(sp,k=>S[k]?S[k].c:'#888',k=>S[k]?S[k].e+' '+esc(S[k].n):esc(k))}</section>
@@ -773,7 +809,7 @@ const openEntry=k=>{const v=SEEN[k];if(!v)return;curEntry=k;curEv=null;const sp=
   $('ov').classList.add('open')};
 const close=()=>{$('ov').classList.remove('open');if(curEntry){curEntry=null;render()}};
 
-document.addEventListener('click',ev=>{
+document.addEventListener('click',ev=>{const inv=ev.target.closest('[data-inv]');if(inv){wrapSel=inv.dataset.inv}
   const b=ev.target.closest('button');if(!b){if(ev.target.id==='ov')close();return}
   if(b.dataset.s){const k=b.dataset.s;offS.has(k)?offS.delete(k):offS.add(k)}
   else if(b.dataset.c){const k=b.dataset.c,sp=C[k].s;if(offS.has(sp)){offS.delete(sp);Object.keys(C).forEach(c=>{if(C[c].s===sp&&c!==k)offC.add(c)});offC.delete(k)}else offC.has(k)?offC.delete(k):offC.add(k)}
@@ -796,6 +832,7 @@ document.addEventListener('click',ev=>{
   else if(b.id==='all'){offS.clear();offC.clear()}
   else if(b.id==='none')Object.keys(S).forEach(k=>offS.add(k));
   else if(b.id==='fbtn'){const p=$('fpanel');p.hidden=!p.hidden;b.setAttribute('aria-expanded',!p.hidden);return}
+  else if(b.dataset.wrap){wrapSel=b.dataset.wrap;render();return}
   else if(b.dataset.ag){agMode=b.dataset.ag;store.set('ag',agMode);render();return}
   else if(b.dataset.fav){const n=fk(teamSel.sp,b.dataset.fav);FAV.has(n)?FAV.delete(n):FAV.add(n);save();renderFilters();render();return}
   else if(b.dataset.unfav){FAV.delete(b.dataset.unfav);save();renderFilters();render();return}
@@ -820,7 +857,17 @@ document.addEventListener('click',ev=>{
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 document.addEventListener('input',ev=>{if(ev.target.id==='note'&&curEv&&SEEN[curEv.key]){SEEN[curEv.key].n=ev.target.value.slice(0,500);save()}if(ev.target.id==='note2'&&SEEN[curEntry]){SEEN[curEntry].n=ev.target.value.slice(0,500);save()}});
 addEventListener('hashchange',render);
-const tick=setInterval(()=>{if(!$('ov').classList.contains('open')&&view()==='maintenant')render()},60000);
+const PATHS={l1:'soccer/fra.1',pl:'soccer/eng.1',liga:'soccer/esp.1',sa:'soccer/ita.1',bl:'soccer/ger.1',ldc:'soccer/uefa.champions',uel:'soccer/uefa.europa',uecl:'soccer/uefa.europa.conf',fic:'soccer/fifa.intercontinental_cup',lib:'soccer/conmebol.libertadores',ccc:'soccer/concacaf.champions',acl:'soccer/afc.champions',cafcl:'soccer/caf.champions',unl:'soccer/uefa.nations',euroq:'soccer/uefa.euroq',ami:'soccer/fifa.friendly',nba:'basketball/nba',nfl:'football/nfl',nhl:'hockey/nhl',t14:'rugby/270559',cc:'rugby/271937'};
+let liveAt=0;
+const liveRefresh=async()=>{if(!LIVE||document.hidden)return;const n=new Date(),cand=EV.filter(e=>PATHS[e.c]&&e.id!=null&&(e.st==='in'||(e.st!=='post'&&e.s<=n&&n<new Date(e.e.getTime()+3*36e5))));if(!cand.length)return;
+  const jobs={};cand.forEach(e=>{const d=e.s.toISOString().slice(0,10).replace(/-/g,'');const k=e.c+'|'+d;(jobs[k]=jobs[k]||[]).push(e)});let changed=false;
+  await Promise.all(Object.entries(jobs).map(async([k,list])=>{const[c,d]=k.split('|');try{const r=await fetch(`https://site.api.espn.com/apis/site/v2/sports/${PATHS[c]}/scoreboard?dates=${d}`);if(!r.ok)return;const j=await r.json();
+    for(const ev of j.events||[]){const comp=ev.competitions&&ev.competitions[0];if(!comp)continue;const cs=comp.competitors||[],home=cs.find(x=>x.homeAway==='home')||cs[0],away=cs.find(x=>x.homeAway==='away')||cs[1];if(!home||!away)continue;const us=['nba','nfl','nhl'].includes(c),[A,B]=us?[away,home]:[home,away];
+      const e=list.find(x=>x.espn===`${c}-${ev.id}`)||list.find(x=>x.a===(A.team&&(A.team.shortDisplayName||A.team.displayName))&&x.b===(B.team&&(B.team.shortDisplayName||B.team.displayName)));if(!e)continue;
+      const st=(comp.status&&comp.status.type)||{};const nv=[A.score??null,B.score??null,st.state||e.st,st.shortDetail||''];if(nv[0]!==e.sa||nv[1]!==e.sb||nv[2]!==e.st||nv[3]!==e.det){[e.sa,e.sb,e.st,e.det]=nv;changed=true}}}catch(err){}}));
+  liveAt=Date.now();if(changed&&!$('ov').classList.contains('open'))render();const el=document.getElementById('livetag');if(el)el.textContent='direct à jour à '+hm(new Date())};
+const tick=setInterval(()=>{liveRefresh();if(!$('ov').classList.contains('open')&&view()==='maintenant')render()},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){liveRefresh()}});setTimeout(liveRefresh,1500);
 renderFilters();render();
 });
 if(typeof navigator!=='undefined'&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
