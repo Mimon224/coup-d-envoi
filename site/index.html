@@ -804,12 +804,13 @@ const ytQ=e=>{const sp=e.sp,y=e.s.getFullYear(),comp=e.tn||C[e.c].n;let q;
   else if(sp==='rugby'&&e.a)q=`${e.a} ${e.b} résumé ${comp} ${y}`;
   else q=e.a?`${e.a} ${e.b} ${comp} highlights ${y}`:`${comp} ${e.title} highlights ${y}`;
   return 'https://www.youtube.com/results?search_query='+encodeURIComponent(q.replace(/\s+/g,' ').trim())};
+const syncSeen=()=>{let ch=0;EV.forEach(e=>{const v=SEEN[e.key];if(v&&e.st==='post'&&e.a&&(v.sa!==(e.sa??null)||v.sb!==(e.sb??null))){v.sa=e.sa??null;v.sb=e.sb??null;ch=1}});if(ch)store.set('seen',SEEN)};
 const snap=e=>({k:e.key,title:e.title,c:e.c,sp:e.sp,s:e.s.getTime(),d:Math.round((e.e-e.s)/60000),tn:e.tn||'',tag:e.tag||'',a:e.a||'',b:e.b||'',sa:e.sa??null,sb:e.sb??null,pod:e.podium&&e.podium[0]?e.podium[0].n:''});
 const wlBtn=e=>SEEN[e.key]?'':`<button class="ip" data-wl="1" aria-pressed="${!!WL[e.key]}">🕒 ${WL[e.key]?'Dans ta liste':'À regarder'}</button>`;
 const seenBox=e=>{if(e.s>new Date())return `<div class="seenbox"><div class="sbh">Ton suivi</div><div class="imps">${wlBtn(e)}</div><span class="note">Tu pourras le cocher comme vu une fois commencé.</span></div>`;const v=SEEN[e.key];
   return `<div class="seenbox"><div class="sbh">Ton suivi</div><div class="imps">${[['live','📺 Vu en direct'],['replay','▶ Vu en résumé']].map(([m,l])=>`<button class="ip" data-seen="${m}" aria-pressed="${!!v&&v.m===m}">${l}</button>`).join('')}${wlBtn(e)}</div>${v?`<div class="stars" role="group" aria-label="Note">${[1,2,3,4,5].map(i=>`<button class="star${(v.r||0)>=i?' on':''}" data-rate="${i}" aria-label="${i} étoile${i>1?'s':''}">★</button>`).join('')}</div><textarea id="note" rows="2" placeholder="Un mot sur ce match…">${esc(v.n||'')}</textarea>`:''}</div>`};
 let curEntry=null;
-const openEntry=k=>{const v=SEEN[k];if(!v)return;curEntry=k;curEv=null;const sp=S[v.sp]||S.foot,d=new Date(v.s),ev=EV.find(e=>e.key===k),sc=v.sa!=null&&v.sa!==''?` ${esc(v.sa)}–${esc(v.sb)} `:' – ';
+const openEntry=k=>{syncSeen();const v=SEEN[k];if(!v)return;curEntry=k;curEv=null;const sp=S[v.sp]||S.foot,d=new Date(v.s),ev=EV.find(e=>e.key===k),sc=v.sa!=null&&v.sa!==''?` ${esc(v.sa)}–${esc(v.sb)} `:' – ';
   $('panel').style.setProperty('--c',sp.c);
   $('panel').innerHTML=`<div class="ph"><div class="k">${sp.e} ${esc(sp.n)} · ${esc(C[v.c]?C[v.c].n:'')}${v.tn?' · '+esc(v.tn):''}</div><h2 id="pt">${v.a?esc(v.a)+sc+esc(v.b):esc(v.title)+(v.pod?` <span class="pod">🥇 ${esc(v.pod)}</span>`:'')}</h2></div><div class="pb"><dl class="kv"><dt>Quand</dt><dd>${esc(cap(longD(d)))}</dd>${v.tag?`<dt>Étape</dt><dd>${esc(v.tag)}</dd>`:''}</dl>
   <div class="seenbox"><div class="sbh">Ton suivi</div><div class="imps">${[['live','📺 Vu en direct'],['replay','▶ Vu en résumé']].map(([m,l])=>`<button class="ip" data-emode="${m}" aria-pressed="${v.m===m}">${l}</button>`).join('')}</div>
@@ -827,7 +828,7 @@ document.addEventListener('click',ev=>{const inv=ev.target.closest('[data-inv]')
   else if(b.id==='ns')noSpoil=!noSpoil;
   else if(b.dataset.seen){const e=curEv,m=b.dataset.seen,v=SEEN[e.key];if(v&&v.m===m)delete SEEN[e.key];else{SEEN[e.key]={...(v||{}),...snap(e),m,t:v&&v.t||Date.now()};delete WL[e.key]}save();render();open(e);return}
   else if(b.dataset.wl){const e=curEv;if(WL[e.key])delete WL[e.key];else WL[e.key]={...snap(e),t:Date.now()};save();render();open(e);return}
-  else if(b.dataset.wlseen){const k=b.dataset.wlseen;if(WL[k]){SEEN[k]={...WL[k],m:'replay',t:Date.now()};delete WL[k];save();render();openEntry(k)}return}
+  else if(b.dataset.wlseen){const k=b.dataset.wlseen;if(WL[k]){const ev=EV.find(e=>e.key===k);SEEN[k]={...WL[k],...(ev?snap(ev):{}),m:'replay',t:Date.now()};delete WL[k];save();render();if(ev)open(ev);else openEntry(k)}return}
   else if(b.dataset.entry){openEntry(b.dataset.entry);return}
   else if(b.dataset.emode){const v=SEEN[curEntry];if(v){v.m=b.dataset.emode;save();render();openEntry(curEntry)}return}
   else if(b.dataset.erate){const v=SEEN[curEntry];if(v){const r=+b.dataset.erate;v.r=v.r===r?0:r;save();render();openEntry(curEntry)}return}
@@ -875,6 +876,7 @@ const liveRefresh=async()=>{if(!LIVE||document.hidden)return;const n=new Date(),
       const e=list.find(x=>x.espn===`${c}-${ev.id}`)||list.find(x=>x.a===(A.team&&(A.team.shortDisplayName||A.team.displayName))&&x.b===(B.team&&(B.team.shortDisplayName||B.team.displayName)));if(!e)continue;
       const st=(comp.status&&comp.status.type)||{};const nv=[A.score??null,B.score??null,st.state||e.st,st.shortDetail||''];if(nv[0]!==e.sa||nv[1]!==e.sb||nv[2]!==e.st||nv[3]!==e.det){[e.sa,e.sb,e.st,e.det]=nv;changed=true}}}catch(err){}}));
   liveAt=Date.now();if(changed&&!$('ov').classList.contains('open'))render();const el=document.getElementById('livetag');if(el)el.textContent='direct à jour à '+hm(new Date())};
+syncSeen();
 const tick=setInterval(()=>{liveRefresh();if(!$('ov').classList.contains('open')&&view()==='maintenant')render()},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){liveRefresh()}});setTimeout(liveRefresh,1500);
 renderFilters();render();
