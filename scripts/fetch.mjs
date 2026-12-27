@@ -48,7 +48,7 @@ export const SOURCES = [
   { c: 'cc', path: 'rugby/271937', dur: 110, kind: 'rug', noStandings: true, noCal: true },
 ];
 
-const PAST_DAYS = 3, NEXT_DAYS = 28;
+let PAST_DAYS = 3; const NEXT_DAYS = 28, KEEP_DAYS = 90; // KEEP_DAYS : on garde les événements passés (archives) pour pouvoir les cocher « vus »
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 async function getJSON(url, tries = 3) {
@@ -241,7 +241,10 @@ async function euroleague() {
 
 // ---------- principal ----------
 async function main() {
-  const data = { updated: new Date().toISOString(), events: [], standings: {}, f1: null, errors: [] };
+  const data = { updated: new Date().toISOString(), events: [], standings: {}, f1: null, errors: [], archived: true };
+  let old = null; try { old = JSON.parse(await readFile(`${OUT}/data.json`, 'utf8')); } catch {}
+  // Première fois : on rattrape le mois écoulé pour remplir les archives
+  if (!old?.archived) { PAST_DAYS = 30; console.log('Rattrapage des 30 derniers jours'); }
   for (const src of SOURCES) {
     process.stdout.write(`${src.c}… `);
     const evs = await espnEvents(src);
@@ -285,11 +288,17 @@ async function main() {
     }
     if (wr.darts?.length) { data.darts = wr.darts; console.log(`wiki fléchettes… ${wr.darts.map(r => r.label + ':' + r.matches.filter(m => m.sa != null).length + '/' + r.matches.length).join(' ')}`); }
   } catch (e) { data.errors.push('wiki'); console.warn('wiki :', e.message); }
-  { const now = Date.now(); data.events.push(...W.filter(e => { const t = Date.parse(e.s); return t > now - PAST_DAYS * 864e5 && t < now + 120 * 864e5; })); }
+  { const now = Date.now(); data.events.push(...W.filter(e => { const t = Date.parse(e.s); return t > now - KEEP_DAYS * 864e5 && t < now + 120 * 864e5; })); }
 
   // Si tout a échoué (source en panne), on garde le fichier précédent plutôt que d'afficher du vide.
   if (!data.events.length) {
     try { const old = JSON.parse(await readFile(`${OUT}/data.json`, 'utf8')); if (old.events?.length) { console.warn('Aucune donnée reçue : on garde le fichier précédent.'); return; } } catch {}
+  }
+  // Archives : on reprend les événements passés du fichier précédent qui ne sont plus dans la fenêtre récupérée
+  if (old?.events?.length) {
+    const now = Date.now(), have = new Set(data.events.map(e => e.id)); let n = 0;
+    for (const e of old.events) { const t = Date.parse(e.s); if (e.id && !have.has(e.id) && t < now - 864e5 && t > now - KEEP_DAYS * 864e5) { data.events.push(e); have.add(e.id); n++; } }
+    console.log(`archives : ${n} événements passés conservés`);
   }
   await mkdir(OUT, { recursive: true });
   await writeFile(`${OUT}/data.json`, JSON.stringify(data));
