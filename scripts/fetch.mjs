@@ -4,6 +4,7 @@
 import { mkdir, writeFile, readFile } from 'node:fs/promises';
 import { winterEvents } from './winter.mjs';
 import { wikiResults } from './wiki.mjs';
+import { tennis } from './tennis.mjs';
 
 const OUT = process.argv[2] || 'site/data';
 const ESPN = 'https://site.api.espn.com/apis/site/v2/sports/';
@@ -268,6 +269,14 @@ async function main() {
     data.events.push(...f.events.filter(e => { const t = Date.parse(e.s); return t > now - PAST_DAYS * 864e5 && t < now + 120 * 864e5; }));
     console.log(`f1… ${f.events.length} séances, ${f.drivers.length} pilotes`);
   } catch (e) { data.errors.push('f1'); console.warn('f1 :', e.message); }
+  try {
+    const t = await tennis(PAST_DAYS, NEXT_DAYS);
+    data.events.push(...t.events); data.tennis = { draws: t.draws, rankings: t.rankings, fr: t.fr };
+    console.log(`tennis… ${t.tournaments} tournois, ${t.events.length} matchs, ${t.draws.length} tableaux, classements ${Object.keys(t.rankings).join('+') || 'absents'}`);
+    console.log('tennis tableaux :', t.draws.map(d => d.n + ' [' + d.rounds.map(r => r.label + ':' + r.matches.filter(m => m.a && m.b).length + '/' + r.matches.length).join(' ') + ']').join(' | ').slice(0, 1500));
+    if (t.rankings.atp) console.log('tennis ATP :', t.rankings.atp.slice(0, 5).map(r => `${r.n} ${r.x} ${r.pts}`).join(', '));
+    if (!t.events.length && !t.draws.length) data.errors.push('tennis');
+  } catch (e) { data.errors.push('tennis'); console.warn('tennis :', e.message); }
 
   // Sports d'hiver : calendriers saisis à la main (scripts/winter.mjs)
   const W = winterEvents();

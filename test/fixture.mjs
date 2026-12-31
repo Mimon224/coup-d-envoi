@@ -24,4 +24,12 @@ const nba = mapEspnStandings({ children: [{ name: 'Eastern Conference', standing
 const f1ev = mapF1([{ season: '2027', round: '1', raceName: 'Australian Grand Prix', date: '2027-03-14', time: '04:00:00Z', Qualifying: { date: '2027-03-13', time: '05:00:00Z' } }]);
 const data = { updated: new Date().toISOString(), events: [...events, ...f1ev], standings: { l1: { kind: 'foot', ...l1 }, pl: { kind: 'foot', ...pl }, nba: { kind: 'wl', ...nba } },
   f1: { season: '2026', drivers: [{ n: 'G. Russell', x: 'Mercedes', nat: 'British', pts: 410 }, { n: 'P. Gasly', x: 'Alpine', nat: 'French', pts: 80 }], teams: [{ n: 'Mercedes', pts: 700 }, { n: 'Alpine', pts: 100 }] }, errors: [] };
+// Tennis : tableau, matchs et classements
+{ const { buildDraw } = await import('../scripts/tennis.mjs');
+  const M = (id, rid, rn, a, b, w, h) => ({ id, date: at(h), round: { id: rid, displayName: rn }, a, b, sdA: 1, sdB: null, frA: a === 'G. Mpetshi Perricard', frB: false, wA: w === a, wB: w === b, sets: w ? [[6, 4], [3, 6], [7, 6]] : [], sa: null, sb: null });
+  const ms = [M(1,5,'Quarterfinal','J. Sinner','B. Shelton','J. Sinner',-30), M(2,5,'Quarterfinal','C. Alcaraz','G. Mpetshi Perricard',null,2), M(3,5,'Quarterfinal','A. Zverev','T. Fritz','T. Fritz',-28), M(4,5,'Quarterfinal','N. Djokovic','A. de Minaur',null,5), M(5,6,'Semifinal','J. Sinner',null,null,20), M(6,6,'Semifinal','T. Fritz',null,null,22), M(7,7,'Final',null,null,null,48)];
+  data.tennis = { draws: [{ id: 'td-1-h', c: 'gc', n: 'Australian Open · Messieurs', tn: 'Australian Open', rounds: buildDraw(ms) }], fr: ['G. Mpetshi Perricard'],
+    rankings: { atp: [{ n: 'J. Sinner', x: 'Italy', pts: 11000 }, { n: 'C. Alcaraz', x: 'Spain', pts: 10000 }, { n: 'G. Mpetshi Perricard', x: 'France', pts: 1500, fr: true }], wta: [{ n: 'A. Sabalenka', x: 'Belarus', pts: 9000 }] } };
+  data.events.push({ id: 'ten-1', c: 'gc', s: at(2), dur: 180, a: 'C. Alcaraz', b: 'G. Mpetshi Perricard', st: 'pre', sa: null, sb: null, det: '', tag: 'Messieurs · Quarts', tn: 'Australian Open · Rod Laver Arena', imp: 2, draw: 'td-1-h' },
+    { id: 'ten-2', c: 'gc', s: at(-30), dur: 180, a: 'J. Sinner', b: 'B. Shelton', st: 'post', sa: 2, sb: 1, det: '6-4 3-6 7-6', tag: 'Messieurs · Quarts', tn: 'Australian Open', imp: 2, draw: 'td-1-h' }); }
 mkdirSync('/tmp/fx/data', { recursive: true }); writeFileSync('/tmp/fx/data/data.json', JSON.stringify(data)); console.log('fixture ok', data.events.length);
