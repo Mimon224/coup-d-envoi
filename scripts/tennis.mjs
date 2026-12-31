@@ -22,6 +22,7 @@ export function catOf(name, major, women) {
   return 't250';
 }
 const shortName = n => n.replace(/\s+presented by.*$/i, '').replace(/^(Bank of China|Workday|Mutua|Rolex|Western & Southern|BNP Paribas)\s+/i, '').trim();
+const FRC = { France: 'France', Italy: 'Italie', Spain: 'Espagne', Germany: 'Allemagne', 'United States': 'États-Unis', USA: 'États-Unis', 'Great Britain': 'Grande-Bretagne', Russia: 'Russie', Belarus: 'Biélorussie', Australia: 'Australie', Canada: 'Canada', Poland: 'Pologne', Czechia: 'Tchéquie', 'Czech Republic': 'Tchéquie', Greece: 'Grèce', Norway: 'Norvège', Denmark: 'Danemark', Kazakhstan: 'Kazakhstan', China: 'Chine', Japan: 'Japon', Switzerland: 'Suisse', Belgium: 'Belgique', Netherlands: 'Pays-Bas', Argentina: 'Argentine', Brazil: 'Brésil', Chile: 'Chili', Serbia: 'Serbie', Croatia: 'Croatie', Ukraine: 'Ukraine', Latvia: 'Lettonie', Tunisia: 'Tunisie', Portugal: 'Portugal', Hungary: 'Hongrie', Bulgaria: 'Bulgarie', Romania: 'Roumanie', Austria: 'Autriche', Sweden: 'Suède', Finland: 'Finlande' };
 const ROUNDS = ['Finale', 'Demies', 'Quarts', '8es', '16es', '32es', '64es'];
 
 const isTBD = p => !p || !p.athlete || p.athlete.displayName === 'TBD' || +p.id < 0;
@@ -102,12 +103,13 @@ export async function tennis(pastDays, nextDays) {
       await sleep(120);
     }
   }
-  const events = [], draws = [], fr = new Set();
+  const events = [], draws = [], fr = new Set(), ctry = {};
   for (const ev of evs.values()) {
     const tn = shortName(ev.name || ''), venue = ev.venue?.displayName || '';
     for (const g of ev.groupings || []) {
       const slug = g.grouping?.slug || ''; if (!/singles/.test(slug) || /mixed/.test(slug)) continue;
       const women = /women/.test(slug), cat = catOf(ev.name || '', ev.major, women), gen = women ? 'Dames' : 'Messieurs';
+      (g.competitions || []).forEach(c => (c.competitors || []).forEach(p => { const a = p.athlete; if (a?.displayName && a.flag?.alt) ctry[a.displayName] = a.flag.alt; }));
       const ms = (g.competitions || []).map(mapMatch);
       ms.forEach(m => { if (m.frA) fr.add(m.a); if (m.frB) fr.add(m.b); });
       const dr = buildDraw(ms.map(m => ({ ...m, sets: m.sets.slice() })));
@@ -136,7 +138,7 @@ export async function tennis(pastDays, nextDays) {
   for (const tour of ['atp', 'wta']) {
     const j = await get(`${ESPN}${tour}/rankings`);
     const rk = j?.rankings?.[0]?.ranks || [];
-    if (rk.length) rankings[tour] = rk.slice(0, 100).map(r => ({ n: r.athlete?.displayName || r.athlete?.fullName || '?', x: r.athlete?.flag?.alt || r.athlete?.citizenship || '', pts: r.points ?? 0, fr: (r.athlete?.flag?.alt || r.athlete?.citizenship) === 'France' }));
+    if (rk.length) rankings[tour] = rk.slice(0, 100).map(r => { const n = r.athlete?.displayName || '?', x = r.athlete?.flag?.alt || ctry[n] || ''; return { n, x: FRC[x] || x, pts: Math.round(r.points ?? 0), fr: x === 'France' }; });
   }
   return { events, draws, rankings, fr: [...fr], tournaments: evs.size };
 }
